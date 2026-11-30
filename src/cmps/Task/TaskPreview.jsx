@@ -1,7 +1,7 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useSelector } from 'react-redux'
-import Popover from '@mui/material/Popover'
+import { Popover } from '../Popover'
 import { svgService } from "../../services/svg.service"
 import { TaskQuickActions } from "./TaskQuickActions"
 import { boardService } from '../../services/board'
@@ -10,25 +10,23 @@ import { getDueStatus } from '../../services/util.service'
 import { userService } from '../../services/user'
 
 export function TaskPreview({ task, boardId, isDragging }) {
+    // Hooks must run on every render, so they come before the early return below
+    const [anchorEl, setAnchorEl] = useState(null)
+    const navigate = useNavigate()
+    const boardMembers = useSelector(storeState => storeState.boardModule.board?.members) || []
 
     if (!task?.id || !task?.title) {
         console.log('TaskPreview: Invalid task data - missing required fields', task)
         return null
     }
-    const loggedInUser = userService.getLoggedinUser()
-    const loggedInUserId = loggedInUser?._id
 
-
-    const [anchorEl, setAnchorEl] = useState(null)
+    const loggedInUserId = userService.getLoggedinUser()?._id
     const isPopoverOpen = Boolean(anchorEl)
-    const navigate = useNavigate()
     const labels = boardService.getDefaultLabels()
-    const boardMembers = useSelector(storeState => storeState.boardModule.board.members) || []
-
 
     function onOpenTaskDetails(ev) {
         if (ev.target.closest('.edit-icon-container')) return
-        if (ev.target.closest('.MuiPopover-root')) return
+        if (ev.target.closest('.popover')) return
         navigate(`/board/${boardId}/${task.id}`)
     }
 
@@ -146,22 +144,10 @@ export function TaskPreview({ task, boardId, isDragging }) {
                         </div>
                     </div>
 
-                    <Popover
-                        open={isPopoverOpen}
-                        anchorEl={anchorEl}
-                        onClose={onClosePopover}
-                        anchorOrigin={{
-                            vertical: 'top',
-                            horizontal: 'left',
-                        }}
-                        transformOrigin={{
-                            vertical: 'top',
-                            horizontal: 'left',
-                        }}
-                        onClick={(ev) => ev.stopPropagation()}
-                    >
+                    <Popover isOpen={isPopoverOpen} anchorEl={anchorEl} onClose={onClosePopover} placement="top">
                         <TaskQuickActions
                             task={task}
+                            boardId={boardId}
                             onClose={onClosePopover}
                         />
                     </Popover>

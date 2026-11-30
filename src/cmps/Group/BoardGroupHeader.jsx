@@ -1,5 +1,4 @@
-import React from 'react'
-import { TextField } from '@mui/material'
+import { showErrorMsg } from '../../services/event-bus.service'
 import { svgService } from '../../services/svg.service'
 import { BoardGroupListActions } from './BoardGroupListActions'
 
@@ -42,7 +41,8 @@ export function BoardGroupHeader({
 
                     <div className="title-container">
                         {isEditingTitle && !isCollapsed ? (
-                            <TextField
+                            <input
+                                className="form-input group-title-input"
                                 value={editedTitle}
                                 onChange={(ev) => setEditedTitle(ev.target.value)}
                                 onBlur={saveTitle}
@@ -51,8 +51,6 @@ export function BoardGroupHeader({
                                     if (ev.key === 'Escape') setIsEditingTitle(false)
                                 }}
                                 autoFocus
-                                variant="outlined"
-                                size="small"
                             />
                         ) : (
                             <h5
@@ -74,7 +72,8 @@ export function BoardGroupHeader({
                 <>
                     {isEditingTitle ? (
                         <div className="title-editor">
-                            <TextField
+                            <input
+                                className="form-input group-title-input"
                                 value={editedTitle}
                                 onChange={(ev) => setEditedTitle(ev.target.value)}
                                 onBlur={saveTitle}
@@ -83,8 +82,6 @@ export function BoardGroupHeader({
                                     if (ev.key === 'Escape') setIsEditingTitle(false)
                                 }}
                                 autoFocus
-                                variant="outlined"
-                                size="small"
                             />
                         </div>
                     ) : (

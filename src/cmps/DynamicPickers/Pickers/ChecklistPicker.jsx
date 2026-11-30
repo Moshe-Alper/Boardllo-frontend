@@ -1,5 +1,4 @@
-import React, { useState } from 'react'
-import { TextField, Select, MenuItem } from '@mui/material'
+import { useState } from 'react'
 import { makeId } from '../../../services/util.service'
 
 export function ChecklistPicker({ initialTask, onChecklistUpdate, board }) {
@@ -51,36 +50,32 @@ export function ChecklistPicker({ initialTask, onChecklistUpdate, board }) {
     <form onSubmit={handleSubmit} className="checklist-picker">
       <div className="form-group">
         <label>Title</label>
-        <TextField
-          fullWidth
-          size="small"
+        <input
+          className="form-input"
           value={title}
           onChange={(ev) => setTitle(ev.target.value)}
           disabled={isLoading}
+          autoFocus
         />
       </div>
 
       <div className="form-group">
         <label>Copy items from...</label>
-        <Select
-          fullWidth
-          size="small"
+        <select
+          className="form-input"
           value={copyFrom}
           onChange={ev => setCopyFrom(ev.target.value)}
           disabled={isLoading}
-          MenuProps={{
-            style: { zIndex: 11000 }
-          }}
         >
-          <MenuItem value="none">(none)</MenuItem>
+          <option value="none">(none)</option>
           {tasksWithChecklists.map(task =>
             task.checklists?.map(checklist => (
-              <MenuItem key={checklist.id} value={checklist.id}>
+              <option key={checklist.id} value={checklist.id}>
                 {`${task.title} - ${checklist.title}`}
-              </MenuItem>
+              </option>
             ))
           )}
-        </Select>
+        </select>
       </div>
 
       <button

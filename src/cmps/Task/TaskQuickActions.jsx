@@ -1,8 +1,26 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
+import { store } from '../../store/store'
+import { updateTask } from '../../store/actions/board.actions'
+import { findTask } from '../../services/board/board-ops'
+import { showErrorMsg } from '../../services/event-bus.service'
 import { CoverPicker } from '../DynamicPickers/Pickers/CoverPicker'
 
-export function TaskQuickActions({ task, onClose, }) {
+export function TaskQuickActions({ task, boardId, onClose }) {
     const [showColorPicker, setShowColorPicker] = useState(false)
+
+    async function handleCoverUpdate(coverColor) {
+        // Look up the task's current list - it may have moved since the popover opened
+        const found = findTask(store.getState().boardModule.board, task.id)
+        if (!found) return showErrorMsg('Card not found')
+        try {
+            await updateTask(boardId, found.group.id, {
+                ...found.task,
+                style: { ...found.task.style, coverColor },
+            })
+        } catch (err) {
+            showErrorMsg('Failed to update cover')
+        }
+    }
 
     function onOpenCard() {
         if (onClose) onClose()
@@ -11,10 +29,7 @@ export function TaskQuickActions({ task, onClose, }) {
 
     if (showColorPicker) {
         return (
-            <CoverPicker
-                selectedColor={task.style?.coverColor || ''}
-                onColorSelect={handleColorSelect}
-            />
+            <CoverPicker initialTask={task} onCoverUpdate={handleCoverUpdate} />
         )
     }
 

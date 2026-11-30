@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 
 export function CoverPicker({ initialTask, onCoverUpdate }) {
-  const [selectedColor, setSelectedColor] = useState(initialTask.coverColor || '')
+  const [selectedColor, setSelectedColor] = useState(initialTask.style?.coverColor || '')
   const [isLoading, setIsLoading] = useState(false)
 
 
@@ -19,8 +19,8 @@ export function CoverPicker({ initialTask, onCoverUpdate }) {
   ]
 
   useEffect(() => {
-    setSelectedColor(initialTask.coverColor || '')
-  }, [initialTask.coverColor])
+    setSelectedColor(initialTask.style?.coverColor || '')
+  }, [initialTask.style?.coverColor])
 
   function handleCoverSelect(color) {
     setIsLoading(true)

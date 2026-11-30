@@ -1,21 +1,8 @@
-import { Popover, Button } from '@mui/material'
+import { Popover } from '../Popover'
 
 export function BoardGroupListActions({ anchorEl, isOpen, onClose, onAddTask }) {
     return (
-        <Popover
-            open={isOpen}
-            anchorEl={anchorEl}
-            onClose={onClose}
-            anchorOrigin={{
-                vertical: 'bottom',
-                horizontal: 'left'
-            }}
-            transformOrigin={{
-                vertical: 'top',
-                horizontal: 'left'
-            }}
-            className="list-actions-popover"
-        >
+        <Popover isOpen={isOpen} anchorEl={anchorEl} onClose={onClose} placement="bottom">
             <div className="list-actions">
                 <header className="list-actions-header">
                     <h3>List actions</h3>
