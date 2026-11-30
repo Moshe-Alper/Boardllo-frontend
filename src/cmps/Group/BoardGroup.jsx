@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
-import { addTask, loadBoard, updateBoard, updateGroup } from '../../store/actions/board.actions'
+import { addTask, loadBoard, updateGroup } from '../../store/actions/board.actions'
 import { boardService } from '../../services/board'
 import { showSuccessMsg, showErrorMsg } from '../../services/event-bus.service'
 import { BoardGroupHeader } from './BoardGroupHeader'
@@ -31,8 +31,7 @@ export function BoardGroup({ board, group, onUpdateGroup, isDragging }) {
     }, [isAddingTask])
 
     function handleGroupTitleSave() {
-        group.title = editedGroupTitle
-        onUpdateGroup(group)
+        onUpdateGroup({ ...group, title: editedGroupTitle })
         setIsEditingGroupTitle(false)
     }
 
@@ -48,37 +47,16 @@ export function BoardGroup({ board, group, onUpdateGroup, isDragging }) {
             return
         }
     
-        const tempId = `temp-${Date.now()}`
-        const task = {
-            ...boardService.getEmptyTask(),
-            id: tempId,
-            title
-        }
-    
-        const updatedTasks = group.tasks ? [...group.tasks, task] : [task]
-        onUpdateGroup({
-            ...group,
-            tasks: updatedTasks
-        })
-    
+        const task = { ...boardService.getEmptyTask(), title }
+
         try {
+            // The server assigns the id and adds just this task to the group
             const savedTask = await addTask(board._id, group.id, task)
-            
-            const taskIndex = updatedTasks.findIndex(t => t.id === tempId)
-            if (taskIndex !== -1) {
-                updatedTasks[taskIndex] = savedTask
-            }
-    
             setNewTaskTitle('')
             showSuccessMsg(`Task added (id: ${savedTask.id})`)
         } catch (err) {
             console.log('Cannot add task', err)
             showErrorMsg('Cannot add task')
-            
-            onUpdateGroup({
-                ...group,
-                tasks: group.tasks.filter(t => t.id !== tempId)
-            })
         }
     }
 

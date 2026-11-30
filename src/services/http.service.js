@@ -7,6 +7,10 @@ const BASE_URL = process.env.NODE_ENV === 'production'
 const axios = Axios.create({ withCredentials: true })
 console.log('BASE_URL:', BASE_URL)
 
+// Set by the socket service. Sent as X-Socket-Id so the server
+// doesn't echo a change back to the tab that made it.
+let getSocketId = () => null
+
 export const httpService = {
     get(endpoint, data) {
         return ajax(endpoint, 'GET', data)
@@ -17,16 +21,24 @@ export const httpService = {
     put(endpoint, data) {
         return ajax(endpoint, 'PUT', data)
     },
+    patch(endpoint, data) {
+        return ajax(endpoint, 'PATCH', data)
+    },
     delete(endpoint, data) {
         return ajax(endpoint, 'DELETE', data)
-    }
+    },
+    setSocketIdProvider(fn) {
+        getSocketId = fn
+    },
 }
 
 async function ajax(endpoint, method = 'GET', data = null) {
     const url = `${BASE_URL}${endpoint}`
     const params = (method === 'GET') ? data : null
 
-    const options = { url, method, data, params }
+    const socketId = getSocketId()
+    const headers = socketId ? { 'X-Socket-Id': socketId } : {}
+    const options = { url, method, data, params, headers }
 
     try {
         const res = await axios(options)

@@ -1,12 +1,13 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { svgService } from '../../services/svg.service'
-import { loadBoard, updateBoard } from '../../store/actions/board.actions'
+import { patchBoard } from '../../store/actions/board.actions'
+import { showErrorMsg } from '../../services/event-bus.service'
 import { BoardMenu } from './BoardMenu'
 import { Droppable } from "react-beautiful-dnd"
 import { MemberDraggable } from '../DragDropSystem'
 import { Loader } from '../Loader'
 
-export function BoardHeader({ board, isSidebarOpen, onUpdateGroup }) {
+export function BoardHeader({ board, isSidebarOpen }) {
   const [isEditingTitle, setIsEditingTitle] = useState(false)
   const [title, setTitle] = useState(board?.title || '')
   const [isMenuOpen, setIsMenuOpen] = useState(false)
@@ -30,42 +31,11 @@ export function BoardHeader({ board, isSidebarOpen, onUpdateGroup }) {
     }
 
     try {
-      const updatedBoard = { ...board, title: trimmedTitle }
-      await updateBoard(updatedBoard)
-      await loadBoard(board._id)
+      if (trimmedTitle !== board.title) await patchBoard(board._id, { title: trimmedTitle })
       setIsEditingTitle(false)
     } catch (error) {
       setTitle(board?.title || '')
       setIsEditingTitle(false)
-    }
-  }
-
-  function onDragEnd(result) {
-    if (!result.destination) return
-
-    if (result.destination.droppableId.startsWith('task-')) {
-      let taskId = result.destination.droppableId.replace('task-', '')
-      let memberId = result.draggableId
-
-      let updatedGroup = board.groups.find(group =>
-        group.tasks.some(task => task.id === taskId)
-      )
-
-      if (updatedGroup) {
-        let tasks = updatedGroup.tasks.map(task => {
-          if (task.id === taskId) {
-            let memberIds = new Set(task.memberIds || [])
-            memberIds.add(memberId)
-            return { ...task, memberIds: Array.from(memberIds) }
-          }
-          return task
-        })
-
-        onUpdateGroup({
-          ...updatedGroup,
-          tasks
-        })
-      }
     }
   }
 

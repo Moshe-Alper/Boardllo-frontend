@@ -1,25 +1,30 @@
 import { storageService } from '../async-storage.service'
 import { makeId } from '../util.service'
 import { userService } from '../user'
+import { applyBoardOp } from './board-ops'
 
 const STORAGE_KEY = 'board'
 
 export const boardService = {
   query,
   getById,
-  save,
+  add,
   remove,
+  patchBoard,
 
-  saveGroup,
+  addGroup,
+  updateGroup,
   removeGroup,
-  assignMemberToTask,
+  moveGroup,
 
-  saveTask,
+  addTask,
+  updateTask,
   removeTask,
+  moveTask,
+
   addTaskComment,
   updateTaskComment,
-  removeTaskComment
-
+  removeTaskComment,
 }
 
 window.cs = boardService
@@ -62,211 +67,129 @@ async function remove(boardId) {
   await storageService.remove(STORAGE_KEY, boardId)
 }
 
-async function save(board) {
-  var savedBoard
-  if (board._id) {
-    const boardToSave = {
-      _id: board._id,
-      title: board.title,
-      isStarred: board.isStarred,
-      archivedAt: board.archivedAt,
-      groups: board.groups
-    }
-    savedBoard = await storageService.put(STORAGE_KEY, boardToSave)
-  } else {
-    const loggedInUser = userService.getLoggedinUser()
-    // Later, this is all done by the backend (remove owner and members and logged in user)
-    const boardToSave = {
-      title: board.title,
-      isStarred: false,
-      archivedAt: null,
-      groups: [],
-      // Later, owner is set by the backend
-      owner: loggedInUser,
-      members: [loggedInUser],
-      msgs: []
-    }
-    savedBoard = await storageService.post(STORAGE_KEY, boardToSave)
+// Same API as board.service.remote.js; each change is applied with applyBoardOp
+
+async function add(board) {
+  const loggedInUser = userService.getLoggedinUser()
+  const boardToSave = {
+    title: board.title,
+    isStarred: false,
+    archivedAt: null,
+    groups: [],
+    owner: loggedInUser,
+    members: [loggedInUser],
+    msgs: []
   }
-  return savedBoard
+  return storageService.post(STORAGE_KEY, boardToSave)
 }
 
-// Group functions
-
-async function saveGroup(boardId, group) {
-  const board = await getById(boardId)
-  if (!board) throw new Error('Board not found')
-
-  const groupIdx = board.groups.findIndex((g) => g.id === group.id)
-  if (groupIdx === -1) {
-    const newGroup = {
-      id: makeId(),
-      title: group.title,
-      archivedAt: null,
-      tasks: [],
-      style: {},
-      isCollapsed: false
-    }
-    board.groups.push(newGroup)
-    await storageService.put(STORAGE_KEY, board)
-    return newGroup
-  } else {
-    board.groups[groupIdx] = group
-    await storageService.put(STORAGE_KEY, board)
-    return group
-  }
+async function patchBoard(boardId, fields) {
+  await _applyAndSave(boardId, { type: 'board-patch', fields })
+  return fields
 }
 
-async function removeGroup(boardId, groupId) {
-  const board = await getById(boardId)
-  if (!board) throw new Error('Board not found')
+async function addGroup(boardId, group) {
+  const newGroup = {
+    archivedAt: null,
+    style: {},
+    isCollapsed: false,
+    ...group,
+    id: makeId(),
+    tasks: []
+  }
+  await _applyAndSave(boardId, { type: 'group-add', group: newGroup })
+  return newGroup
+}
 
-  const groupIdx = board.groups.findIndex((group) => group.id === groupId)
-  if (groupIdx === -1) throw new Error('Group not found')
-
-  const group = board.groups.splice(groupIdx, 1)[0]
-  await storageService.put(STORAGE_KEY, board)
+async function updateGroup(boardId, groupId, fields) {
+  const board = await _applyAndSave(boardId, { type: 'group-patch', groupId, fields })
+  const { tasks, ...group } = _getGroup(board, groupId)
   return group
 }
 
-// Tasks functions
-async function saveTask(boardId, groupId, task) {
-  const board = await getById(boardId)
-  if (!board) throw new Error('Board not found')
+async function removeGroup(boardId, groupId) {
+  _getGroup(await getById(boardId), groupId)
+  await _applyAndSave(boardId, { type: 'group-remove', groupId })
+  return groupId
+}
 
-  const group = board.groups.find((group) => group.id === groupId)
-  if (!group) throw new Error('Group not found')
+async function moveGroup(boardId, groupId, toIndex) {
+  const op = { type: 'group-move', groupId, toIndex }
+  await _applyAndSave(boardId, op)
+  return op
+}
 
-  const taskIdx = group.tasks.findIndex((t) => t.id === task.id)
-  if (taskIdx === -1) {
-    group.tasks.push(task)
-  } else {
-    group.tasks[taskIdx] = task
+async function addTask(boardId, groupId, task) {
+  const loggedInUser = userService.getLoggedinUser()
+  const newTask = {
+    ...task,
+    id: makeId(),
+    comments: [],
+    createdAt: Date.now(),
+    byMember: loggedInUser && { _id: loggedInUser._id, fullname: loggedInUser.fullname, imgUrl: loggedInUser.imgUrl }
   }
+  _getGroup(await getById(boardId), groupId)
+  await _applyAndSave(boardId, { type: 'task-add', groupId, task: newTask })
+  return newTask
+}
 
-  await save(board)
-  return task
+async function updateTask(boardId, groupId, taskId, fields) {
+  const board = await _applyAndSave(boardId, { type: 'task-update', groupId, task: { ...fields, id: taskId } })
+  return _getTask(board, groupId, taskId)
 }
 
 async function removeTask(boardId, groupId, taskId) {
-  const board = await getById(boardId)
-  if (!board) throw new Error('Board not found')
-
-  const group = board.groups.find((group) => group.id === groupId)
-  if (!group) throw new Error('Group not found')
-
-  const taskIdx = group.tasks.findIndex((t) => t.id === taskId)
-  if (taskIdx === -1) throw new Error('Task not found')
-
-  const task = group.tasks.splice(taskIdx, 1)[0]
-  await storageService.put(STORAGE_KEY, board)
-  return task
+  _getTask(await getById(boardId), groupId, taskId)
+  await _applyAndSave(boardId, { type: 'task-remove', groupId, taskId })
+  return taskId
 }
 
-async function assignMemberToTask(boardId, taskId, memberId) {
-  try {
-      const board = await getById(boardId)
-      if (!board) throw new Error('Board not found')
-
-      const group = board.groups.find(group => 
-          group.tasks.some(task => task.id === taskId)
-      )
-      if (!group) throw new Error('Task not found in any group')
-
-      const task = group.tasks.find(task => task.id === taskId)
-      if (!task) throw new Error('Task not found')
-
-      if (!task.memberIds) task.memberIds = []
-      if (!task.memberIds.includes(memberId)) {
-          task.memberIds.push(memberId)
-      }
-
-      await storageService.put(STORAGE_KEY, board)
-      return board
-  } catch (error) {
-      console.error('Error in assignMemberToTask:', error)
-      throw error
-  }
+async function moveTask(boardId, taskId, toGroupId, toIndex) {
+  const op = { type: 'task-move', taskId, toGroupId, toIndex }
+  await _applyAndSave(boardId, op)
+  return op
 }
 
-// Task comment functions
 async function addTaskComment(boardId, groupId, taskId, txt) {
-  const board = await getById(boardId)
-  if (!board) throw new Error('Board not found')
-
-  const group = board.groups.find(g => g.id === groupId)
-  if (!group) throw new Error('Group not found')
-
-  const task = group.tasks.find(t => t.id === taskId)
-  if (!task) throw new Error('Task not found')
-
   const loggedInUser = userService.getLoggedinUser()
-  if (!loggedInUser) throw new Error('Must be logged in to comment')
-
+  if (!loggedInUser) throw new Error('User must be logged in to comment')
   const comment = {
-      id: makeId(),
-      txt,
-      createdAt: Date.now(),
-      byMember: {
-          _id: loggedInUser._id,
-          fullname: loggedInUser.fullname,
-          imgUrl: loggedInUser.imgUrl
-      }
+    id: makeId(),
+    txt,
+    createdAt: Date.now(),
+    byMember: { _id: loggedInUser._id, fullname: loggedInUser.fullname, imgUrl: loggedInUser.imgUrl }
   }
-
-  if (!task.comments) task.comments = []
-  task.comments.push(comment)
-
-  await storageService.put(STORAGE_KEY, board)
-  return comment
+  const task = _getTask(await getById(boardId), groupId, taskId)
+  return { comment, task: await updateTask(boardId, groupId, taskId, { comments: [comment, ...(task.comments || [])] }) }
 }
 
 async function updateTaskComment(boardId, groupId, taskId, commentId, txt) {
-  const board = await getById(boardId)
-  if (!board) throw new Error('Board not found')
-
-  const group = board.groups.find(g => g.id === groupId)
-  if (!group) throw new Error('Group not found')
-
-  const task = group.tasks.find(t => t.id === taskId)
-  if (!task) throw new Error('Task not found')
-
-  const comment = task.comments?.find(c => c.id === commentId)
-  if (!comment) throw new Error('Comment not found')
-
-  const loggedInUser = userService.getLoggedinUser()
-  if (!loggedInUser || loggedInUser._id !== comment.byMember._id) {
-      throw new Error('Unauthorized to edit this comment')
-  }
-
-  comment.txt = txt
-  comment.updatedAt = Date.now()
-
-  await storageService.put(STORAGE_KEY, board)
-  return comment
+  const task = _getTask(await getById(boardId), groupId, taskId)
+  const comments = (task.comments || []).map(c =>
+    String(c.id) === String(commentId) ? { ...c, txt, updatedAt: Date.now() } : c
+  )
+  return { task: await updateTask(boardId, groupId, taskId, { comments }) }
 }
 
 async function removeTaskComment(boardId, groupId, taskId, commentId) {
-  const board = await getById(boardId)
-  if (!board) throw new Error('Board not found')
-
-  const group = board.groups.find(g => g.id === groupId)
-  if (!group) throw new Error('Group not found')
-
-  const task = group.tasks.find(t => t.id === taskId)
-  if (!task) throw new Error('Task not found')
-
-  const commentIdx = task.comments?.findIndex(c => c.id === commentId)
-  if (commentIdx === -1) throw new Error('Comment not found')
-
-  const comment = task.comments[commentIdx]
-  const loggedInUser = userService.getLoggedinUser()
-  if (!loggedInUser || loggedInUser._id !== comment.byMember._id) {
-      throw new Error('Unauthorized to delete this comment')
-  }
-
-  task.comments.splice(commentIdx, 1)
-  await storageService.put(STORAGE_KEY, board)
-  return commentId
+  const task = _getTask(await getById(boardId), groupId, taskId)
+  const comments = (task.comments || []).filter(c => String(c.id) !== String(commentId))
+  return { task: await updateTask(boardId, groupId, taskId, { comments }) }
 }
 
+async function _applyAndSave(boardId, op) {
+  const board = applyBoardOp(await getById(boardId), op)
+  return storageService.put(STORAGE_KEY, board)
+}
+
+function _getGroup(board, groupId) {
+  const group = board.groups.find(g => g.id === groupId)
+  if (!group) throw new Error('Group not found')
+  return group
+}
+
+function _getTask(board, groupId, taskId) {
+  const task = (_getGroup(board, groupId).tasks || []).find(t => t.id === taskId)
+  if (!task) throw new Error('Task not found')
+  return task
+}

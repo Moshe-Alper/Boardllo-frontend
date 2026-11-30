@@ -8,7 +8,7 @@ import {
   loadBoards,
   removeBoard,
   loadBoardsToSidebar,
-  updateBoard
+  patchBoard
 } from '../store/actions/board.actions.js'
 
 import { showSuccessMsg, showErrorMsg } from '../services/event-bus.service.js'
@@ -45,9 +45,7 @@ export function BoardIndex() {
     try {
       const board = boards.find(b => b._id === boardId)
       if (board) {
-        const updatedBoard = { ...board, isStarred: !board.isStarred }
-        await updateBoard(updatedBoard)
-        loadBoards(filterBy)
+        await patchBoard(boardId, { isStarred: !board.isStarred })
       }
     } catch (err) {
       showErrorMsg('Cannot update board')

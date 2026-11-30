@@ -4,7 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { boardService } from '../../services/board'
 import { svgService } from "../../services/svg.service"
 import { showErrorMsg, showSuccessMsg } from '../../services/event-bus.service'
-import { updateTask, removeTask, updateBoard, loadBoard } from '../../store/actions/board.actions'
+import { updateTask, removeTask, loadBoard } from '../../store/actions/board.actions'
 import { onTogglePicker } from '../../store/actions/app.actions'
 import { MemberPicker } from '../DynamicPickers/Pickers/MemberPicker'
 import { LabelPicker } from '../DynamicPickers/Pickers/LabelPicker'
@@ -108,6 +108,16 @@ export function TaskDetails() {
         }
     }
 
+    // Sends only the fields this user changed (compared to the task they were looking at),
+    // so a stale copy here can't overwrite another member's edit to a different field
+    function saveTaskChanges(updatedTask) {
+        const changes = { id: task.id }
+        for (const key of Object.keys(updatedTask)) {
+            if (JSON.stringify(updatedTask[key]) !== JSON.stringify(task[key])) changes[key] = updatedTask[key]
+        }
+        return updateTask(board._id, currGroup.id, changes)
+    }
+
     async function handleDeleteTask() {
         try {
             await removeTask(board._id, currGroup.id, task.id)
@@ -131,7 +141,7 @@ export function TaskDetails() {
         const updatedTask = { ...task, [field]: value.trim() }
         console.log('🚀 updatedTask', updatedTask)
         try {
-            await updateTask(board._id, currGroup.id, updatedTask)
+            await saveTaskChanges(updatedTask)
             setTask(updatedTask)
             showSuccessMsg(`${field} updated successfully`)
             return true
@@ -149,7 +159,7 @@ export function TaskDetails() {
         }
 
         try {
-            await updateTask(board._id, currGroup.id, updatedTask)
+            await saveTaskChanges(updatedTask)
             setTask(updatedTask)
             showSuccessMsg(`Task marked as ${isDone ? 'complete' : 'pending'}`)
         } catch (err) {
@@ -179,7 +189,7 @@ export function TaskDetails() {
         const updatedTask = { ...task, labelIds: updatedLabels }
 
         try {
-            await updateTask(board._id, currGroup.id, updatedTask)
+            await saveTaskChanges(updatedTask)
             setTask(updatedTask)
         } catch (err) {
             showErrorMsg('Failed to update label')
@@ -189,7 +199,7 @@ export function TaskDetails() {
     async function handleMemberUpdate(updatedMembers) {
         const updatedTask = { ...task, memberIds: updatedMembers }
         try {
-            await updateTask(board._id, currGroup.id, updatedTask)
+            await saveTaskChanges(updatedTask)
             setTask(updatedTask)
         } catch (err) {
             showErrorMsg('Failed to update members')
@@ -200,7 +210,7 @@ export function TaskDetails() {
     async function handleCoverUpdate(newCoverColor) {
         const updatedTask = { ...task, style: { ...task.style, coverColor: newCoverColor } }
         try {
-            await updateTask(board._id, currGroup.id, updatedTask)
+            await saveTaskChanges(updatedTask)
             setTask(updatedTask)
         } catch (err) {
             showErrorMsg('Failed to update cover')
@@ -210,7 +220,7 @@ export function TaskDetails() {
     async function handleDateUpdate(newDueDate) {
         const updatedTask = { ...task, dueDate: newDueDate }
         try {
-            await updateTask(board._id, currGroup.id, updatedTask)
+            await saveTaskChanges(updatedTask)
             setTask(updatedTask)
         } catch (err) {
             showErrorMsg('Failed to update due date')
@@ -220,7 +230,7 @@ export function TaskDetails() {
     async function handleChecklistUpdate(newChecklist) {
         const updatedTask = { ...task, checklists: newChecklist }
         try {
-            await updateTask(board._id, currGroup.id, updatedTask)
+            await saveTaskChanges(updatedTask)
             setTask(updatedTask)
         } catch (err) {
             showErrorMsg('Failed to update checklist')
@@ -279,7 +289,7 @@ export function TaskDetails() {
         const updatedTask = { ...task, watchers: updatedWatchers }
 
         try {
-            await updateTask(board._id, currGroup.id, updatedTask)
+            await saveTaskChanges(updatedTask)
             setTask(updatedTask)
             showSuccessMsg(`Successfully ${isWatching ? 'unwatched' : 'watched'} task`)
         } catch (err) {

@@ -3,10 +3,10 @@ import { useParams } from 'react-router-dom'
 import { useSelector, useDispatch } from 'react-redux'
 import { boardService } from '../services/board'
 import { showSuccessMsg, showErrorMsg } from '../services/event-bus.service'
+import { socketService, SOCKET_EVENT_BOARD_OP } from '../services/socket.service'
 import {
   loadBoard, addGroup, loadBoardsToSidebar, updateGroup,
-  assignMemberToTask,
-  updateBoard
+  assignMemberToTask, moveGroup, moveTask, applyRemoteBoardOp
 } from '../store/actions/board.actions'
 import { CLEAR_BOARD } from '../store/reducers/board.reducer'
 import { BoardGroup } from '../cmps/Group/BoardGroup'
@@ -47,6 +47,16 @@ export function BoardDetails() {
     loadBoardsToSidebar()
   }, [boardId, dispatch])
 
+  // Live updates: the server sends each saved change made by others as a 'board-op'
+  useEffect(() => {
+    socketService.joinBoard(boardId)
+    socketService.on(SOCKET_EVENT_BOARD_OP, applyRemoteBoardOp)
+    return () => {
+      socketService.off(SOCKET_EVENT_BOARD_OP, applyRemoteBoardOp)
+      socketService.leaveBoard(boardId)
+    }
+  }, [boardId])
+
   async function onAddGroup(boardId) {
     if (!newGroupTitle.trim()) {
       showErrorMsg('Group title cannot be empty')
@@ -58,7 +68,6 @@ export function BoardDetails() {
     try {
       const savedGroup = await addGroup(boardId, group)
       showSuccessMsg(`Group added (id: ${savedGroup.id})`)
-      loadBoard(board._id)
       setNewGroupTitle('')
       setIsAddingGroup(false)
     } catch (err) {
@@ -70,7 +79,6 @@ export function BoardDetails() {
   async function onUpdateGroup(updatedGroup) {
     try {
       const savedGroup = await updateGroup(board._id, updatedGroup)
-      loadBoard(board._id)
       showSuccessMsg(`Group updated successfully (id: ${savedGroup.id})`)
     } catch (err) {
       console.error('Cannot update group', err)
@@ -79,41 +87,30 @@ export function BoardDetails() {
   }
 
   async function handleDragEnd(result) {
-    const { source, destination, type } = result
-  
+    const { source, destination, type, draggableId } = result
+
     if (!destination) return
-  
-    const updatedBoard = { ...board }
+    const isSamePlace = source.droppableId === destination.droppableId && source.index === destination.index
+
     try {
       switch (type) {
         case 'group':
-          const [removed] = updatedBoard.groups.splice(source.index, 1)
-          updatedBoard.groups.splice(destination.index, 0, removed)
-          await updateBoard(updatedBoard)
+          if (isSamePlace) return
+          await moveGroup(board._id, draggableId, destination.index)
           showSuccessMsg('Group order updated')
           break
-  
+
         case 'task':
-          const sourceGroup = updatedBoard.groups.find(g => g.id === source.droppableId)
-          const destGroup = updatedBoard.groups.find(g => g.id === destination.droppableId)
-          if (!sourceGroup || !destGroup) return
-          
-          const [movedTask] = sourceGroup.tasks.splice(source.index, 1)
-          destGroup.tasks.splice(destination.index, 0, movedTask)
-          
-          if (sourceGroup.id !== destGroup.id) {
-            await updateGroup(board._id, sourceGroup)
-            await updateGroup(board._id, destGroup)
-          } else {
-            await updateGroup(board._id, sourceGroup)
-          }
+          if (isSamePlace) return
+          // droppableId of a task list is its group id
+          await moveTask(board._id, draggableId, destination.droppableId, destination.index)
           showSuccessMsg('Task moved successfully')
           break
-  
+
         case 'member':
           if (destination.droppableId.startsWith('task-')) {
             const taskId = destination.droppableId.replace('task-', '')
-            const memberId = result.draggableId
+            const memberId = draggableId
             await assignMemberToTask(board._id, taskId, memberId)
           }
           break
@@ -138,7 +135,6 @@ export function BoardDetails() {
           <BoardHeader
             board={board}
             isSidebarOpen={isSidebarOpen}
-            onUpdateGroup={onUpdateGroup}
           />
           <main className='group-container'>
             <GroupDragDropContainer

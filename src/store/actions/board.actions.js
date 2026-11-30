@@ -1,32 +1,26 @@
-
 import { store } from '../store'
 import { boardService } from '../../services/board'
+import { findTask } from '../../services/board/board-ops'
 
 import {
   ADD_BOARD,
   REMOVE_BOARD,
   SET_BOARDS,
   SET_BOARD,
-  UPDATE_BOARD,
-  ADD_BOARD_MSG,
-  ADD_GROUP,
-  UPDATE_GROUP,
-  ADD_TASK,
-  UPDATE_TASK,
-  REMOVE_GROUP,
   UNDO_REMOVE_BOARD,
-  UNDO_REMOVE_GROUP,
-  REMOVE_TASK,
-  UNDO_REMOVE_TASK,
-  ASSIGN_MEMBER_TO_TASK,
+  APPLY_BOARD_OP,
 } from '../reducers/board.reducer'
+
+const GROUP_FIELDS = ['title', 'archivedAt', 'style', 'isCollapsed']
+// Set by the server only - never sent in a task update
+const PROTECTED_TASK_FIELDS = ['id', 'comments', 'byMember', 'createdAt']
 
 // Board Actions
 export async function loadBoards(filterBy) {
   filterBy = store.getState().boardModule.filterBy
   try {
     const boards = await boardService.query(filterBy)
-    store.dispatch(getCmdSetBoards(boards))
+    store.dispatch({ type: SET_BOARDS, boards })
   } catch (err) {
     console.log('Cannot load boards', err)
     throw err
@@ -36,7 +30,7 @@ export async function loadBoards(filterBy) {
 export async function loadBoard(boardId) {
   try {
     const board = await boardService.getById(boardId)
-    store.dispatch(getCmdSetBoard(board))
+    store.dispatch({ type: SET_BOARD, board })
   } catch (err) {
     console.log('Cannot load board', err)
     throw err
@@ -45,8 +39,8 @@ export async function loadBoard(boardId) {
 
 export async function addBoard(board) {
   try {
-    const savedBoard = await boardService.save(board)
-    store.dispatch(getCmdAddBoard(savedBoard))
+    const savedBoard = await boardService.add(board)
+    store.dispatch({ type: ADD_BOARD, board: savedBoard })
     return savedBoard
   } catch (err) {
     console.log('Cannot add board', err)
@@ -54,26 +48,19 @@ export async function addBoard(board) {
   }
 }
 
-export async function updateBoard(board) {
-  try {
-    const savedBoard = await boardService.save(board)
-    store.dispatch({
-      type: UPDATE_BOARD,
-      board: savedBoard,
-    })
-    return savedBoard
-  } catch (err) {
-    console.log('Cannot save board', err)
-    throw err
-  }
+// fields: any of title, isStarred, archivedAt, style, labels
+export function patchBoard(boardId, fields) {
+  return _optimistic(boardId, { type: 'board-patch', fields }, () =>
+    boardService.patchBoard(boardId, fields)
+  )
 }
 
 export async function removeBoard(boardId) {
-  store.dispatch(getCmdRemoveBoard(boardId))
+  store.dispatch({ type: REMOVE_BOARD, boardId })
   try {
     await boardService.remove(boardId)
   } catch (err) {
-    store.dispatch(getCmdUndoRemoveBoard())
+    store.dispatch({ type: UNDO_REMOVE_BOARD })
     console.log('Cannot remove board', err)
     throw err
   }
@@ -82,7 +69,7 @@ export async function removeBoard(boardId) {
 export async function loadBoardsToSidebar() {
   try {
     const boards = await boardService.query()
-    store.dispatch(getCmdSetBoards(boards))
+    store.dispatch({ type: SET_BOARDS, boards })
     return boards
   } catch (err) {
     console.log('Cannot load boards for sidebar', err)
@@ -90,258 +77,155 @@ export async function loadBoardsToSidebar() {
   }
 }
 
+// A change someone else made, pushed by the server over the socket
+export function applyRemoteBoardOp(op) {
+  _apply(op)
+}
+
 // Group Actions
-export async function loadGroup(boardId, groupId) {
-  try {
-    const group = await boardService.getGroups(boardId, groupId)
-    store.dispatch(getCmdSetGroup(group))
-  } catch (err) {
-    store.dispatch(getCmdUndoRemoveBoard())
-    console.log('Cannot remove board', err)
-    throw err
-  }
-}
 
+// The server creates the group id, so the group appears once it is saved
 export async function addGroup(boardId, group) {
-  const optimisticGroup = { ...group, id: `temp-${Date.now()}` }
-  store.dispatch(getCmdAddGroup(optimisticGroup))
-  try {
-    const savedGroup = await boardService.saveGroup(boardId, group)
-    store.dispatch(getCmdUpdateGroup(savedGroup))
-    return savedGroup
-  } catch (err) {
-    store.dispatch(getCmdRemoveGroup(optimisticGroup.id))
-    console.log('Cannot add group', err)
-    throw err
-  }
+  const savedGroup = await boardService.addGroup(boardId, _pick(group, GROUP_FIELDS))
+  _apply({ type: 'group-add', boardId, group: savedGroup })
+  return savedGroup
 }
 
+// Saves only the group's own fields (title, style, ...) - never its tasks
 export async function updateGroup(boardId, group) {
-  const groupToUpdate = {
-      title: group.title,
-      id: group.id,
-      archivedAt: group.archivedAt ?? null,
-      tasks: group.tasks || [],
-      style: group.style || {},
-      isCollapsed: group.isCollapsed ?? false
-  }
-
-  try {
-      store.dispatch(getCmdUpdateGroup(groupToUpdate))
-      return await boardService.saveGroup(boardId, groupToUpdate)
-  } catch (err) {
-      store.dispatch(getCmdUpdateGroup(group))
-      console.error('Cannot update group', err)
-      throw err
-  }
+  const fields = _pick(group, GROUP_FIELDS)
+  return _optimistic(boardId, { type: 'group-patch', groupId: group.id, fields }, () =>
+    boardService.updateGroup(boardId, group.id, fields)
+  )
 }
 
-export async function removeGroup(boardId, groupId) {
-  store.dispatch(getCmdRemoveGroup(groupId))
-  try {
-    await boardService.removeGroup(boardId, groupId)
-  } catch (err) {
-    store.dispatch(getCmdUndoRemoveGroup())
-    console.log('Cannot remove group', err)
-    throw err
-  }
+export function removeGroup(boardId, groupId) {
+  return _optimistic(boardId, { type: 'group-remove', groupId }, () =>
+    boardService.removeGroup(boardId, groupId)
+  )
+}
+
+export function moveGroup(boardId, groupId, toIndex) {
+  return _optimistic(boardId, { type: 'group-move', groupId, toIndex }, () =>
+    boardService.moveGroup(boardId, groupId, toIndex)
+  )
 }
 
 // Task Actions
+
+// The server creates the task id, so the task appears once it is saved
 export async function addTask(boardId, groupId, task) {
-  const optimisticTask = { ...task, id: `temp-${Date.now()}` }
-  store.dispatch(getCmdAddTask(optimisticTask))
-  try {
-    const savedTask = await boardService.saveTask(boardId, groupId, task)
-    store.dispatch(getCmdUpdateTask(savedTask))
-    return savedTask
-  } catch (err) {
-    store.dispatch(getCmdRemoveTask(optimisticTask.id))
-    console.log('Cannot add task', err)
-    throw err
-  }
+  const savedTask = await boardService.addTask(boardId, groupId, _omit(task, PROTECTED_TASK_FIELDS))
+  _apply({ type: 'task-add', boardId, groupId, task: savedTask })
+  return savedTask
 }
 
+// Takes the whole edited task, but sends only the fields that changed,
+// so two people editing different fields of the same task don't clash
 export async function updateTask(boardId, groupId, task) {
-  const originalTask = { ...task }
-  store.dispatch(getCmdUpdateTask(task))
-  try {
-    const savedTask = await boardService.saveTask(boardId, groupId, task)
-    if (JSON.stringify(originalTask.watchers) !== JSON.stringify(task.watchers)) {
-      store.dispatch({ 
-        type: 'UPDATE_TASK_WATCHERS', 
-        task: savedTask 
-      })
-    }
+  const currTask = findTask(store.getState().boardModule.board, task.id)?.task
+  const fields = _changedFields(currTask, task)
+  if (!Object.keys(fields).length) return currTask || task
 
-    return savedTask
-  } catch (err) {
-    store.dispatch(getCmdUpdateTask(originalTask))
-    console.log('Cannot update task', err)
-    throw err
-  }
+  const savedTask = await _optimistic(
+    boardId,
+    { type: 'task-update', groupId, task: { ...fields, id: task.id } },
+    () => boardService.updateTask(boardId, groupId, task.id, fields)
+  )
+  _apply({ type: 'task-update', boardId, groupId, task: savedTask })
+  return savedTask
 }
 
-export async function removeTask(boardId, groupId, taskId) {
-  store.dispatch(getCmdRemoveTask(taskId))
-  try {
-    await boardService.removeTask(boardId, groupId, taskId)
-  } catch (err) {
-    store.dispatch(getCmdUndoRemoveTask())
-    console.log('Cannot remove task', err)
-    throw err
-  }
+export function removeTask(boardId, groupId, taskId) {
+  return _optimistic(boardId, { type: 'task-remove', groupId, taskId }, () =>
+    boardService.removeTask(boardId, groupId, taskId)
+  )
+}
+
+// Moves a task within its group or to another group
+export function moveTask(boardId, taskId, toGroupId, toIndex) {
+  return _optimistic(boardId, { type: 'task-move', taskId, toGroupId, toIndex }, () =>
+    boardService.moveTask(boardId, taskId, toGroupId, toIndex)
+  )
 }
 
 export async function assignMemberToTask(boardId, taskId, memberId) {
-  store.dispatch(getCmdAssignMemberToTask(taskId, memberId))
-
-  try {
-      const board = await boardService.assignMemberToTask(boardId, taskId, memberId)
-      return board
-  } catch (err) {
-      store.dispatch(getCmdAssignMemberToTask(taskId, null)) 
-      console.error('Cannot assign member to task', err)
-      throw err
-  }
+  const found = findTask(store.getState().boardModule.board, taskId)
+  if (!found) throw new Error('Task not found')
+  const { group, task } = found
+  if ((task.memberIds || []).includes(memberId)) return task
+  return updateTask(boardId, group.id, { ...task, memberIds: [...(task.memberIds || []), memberId] })
 }
 
-// BoardMsg Actions
-export async function addBoardMsg(boardId, txt) {
+// Comment Actions - the server sets the author, id and time
+
+export async function addTaskComment(boardId, groupId, taskId, txt) {
+  const { comment, task } = await boardService.addTaskComment(boardId, groupId, taskId, txt)
+  _apply({ type: 'task-update', boardId, groupId, task })
+  return comment
+}
+
+export async function updateTaskComment(boardId, groupId, taskId, commentId, txt) {
+  const { task } = await boardService.updateTaskComment(boardId, groupId, taskId, commentId, txt)
+  _apply({ type: 'task-update', boardId, groupId, task })
+  return task
+}
+
+export async function removeTaskComment(boardId, groupId, taskId, commentId) {
+  const { task } = await boardService.removeTaskComment(boardId, groupId, taskId, commentId)
+  _apply({ type: 'task-update', boardId, groupId, task })
+  return task
+}
+
+// Helpers
+
+function _apply(op) {
+  store.dispatch({ type: APPLY_BOARD_OP, op })
+}
+
+// Shows the change right away, then saves it. If saving fails, reload the
+// board from the server instead of rolling back to a snapshot, which could
+// also wipe out changes from other people that arrived in the meantime.
+async function _optimistic(boardId, op, request) {
+  _apply({ ...op, boardId })
   try {
-    const msg = await boardService.addBoardMsg(boardId, txt)
-    store.dispatch(getCmdAddBoardMsg(msg))
-    return msg
+    return await request()
   } catch (err) {
-    console.log('Cannot add board msg', err)
+    console.error(`Cannot save ${op.type}`, err)
+    _resync(boardId)
     throw err
   }
 }
 
-// Board Command Creators
-function getCmdSetBoards(boards) {
-  return {
-    type: SET_BOARDS,
-    boards,
+function _resync(boardId) {
+  const { board } = store.getState().boardModule
+  if (board && String(board._id) === String(boardId)) {
+    loadBoard(boardId).catch(() => {})
+  } else {
+    loadBoards().catch(() => {})
   }
 }
 
-function getCmdSetBoard(board) {
-  return {
-    type: SET_BOARD,
-    board,
+function _changedFields(currTask, task) {
+  const fields = {}
+  for (const [key, val] of Object.entries(task)) {
+    if (PROTECTED_TASK_FIELDS.includes(key)) continue
+    if (currTask && JSON.stringify(currTask[key]) === JSON.stringify(val)) continue
+    fields[key] = val
   }
+  return fields
 }
 
-function getCmdRemoveBoard(boardId) {
-  return {
-    type: REMOVE_BOARD,
-    boardId,
+function _pick(obj, keys) {
+  const res = {}
+  for (const key of keys) {
+    if (obj?.[key] !== undefined) res[key] = obj[key]
   }
+  return res
 }
 
-function getCmdAddBoard(board) {
-  return {
-    type: ADD_BOARD,
-    board,
-  }
-}
-
-function getCmdUpdateBoard(board) {
-  return {
-    type: UPDATE_BOARD,
-    board,
-  }
-}
-
-function getCmdAddBoardMsg(msg) {
-  return {
-    type: ADD_BOARD_MSG,
-    msg,
-  }
-}
-
-function getCmdUndoRemoveBoard() {
-  return {
-    type: UNDO_REMOVE_BOARD,
-  }
-}
-
-// Group Command Creators
-function getCmdAddGroup(group) {
-  return {
-    type: ADD_GROUP,
-    group,
-  }
-}
-
-function getCmdUpdateGroup(group) {
-  return {
-    type: UPDATE_GROUP,
-    group,
-  }
-}
-
-function getCmdRemoveGroup(groupId) {
-  return {
-    type: REMOVE_GROUP,
-    groupId,
-  }
-}
-
-function getCmdUndoRemoveGroup() {
-  return {
-    type: UNDO_REMOVE_GROUP,
-  }
-}
-
-// Task Command Creators
-function getCmdAddTask(task) {
-  return {
-    type: ADD_TASK,
-    task,
-  }
-}
-
-function getCmdUpdateTask(task) {
-  return {
-    type: UPDATE_TASK,
-    task,
-  }
-}
-
-function getCmdRemoveTask(taskId) {
-  return {
-    type: REMOVE_TASK,
-    taskId,
-  }
-}
-
-function getCmdUndoRemoveTask() {
-  return {
-    type: UNDO_REMOVE_TASK,
-  }
-}
-
-function getCmdAssignMemberToTask(taskId, memberId) {
-  return {
-    type: ASSIGN_MEMBER_TO_TASK,
-    taskId,
-    memberId,
-  }
-}
-
-unitTestActions()
-async function unitTestActions() {
-  // await loadBoards()
-  // await addBoard(boardService.getEmptyBoard())
-  // await updateBoard({
-  //     _id: 'm1oC7',
-  //     title: 'Board-Good',
-  // })
-  // await removeBoard('m1oC7')
-  // TODO unit test addBoardMsg
-  // await addGroup(boardService.getEmptyGroup())
-  // await removeGroup('HLe0s', 'SKh8Xs')
-  // await removeTask('HLe0s', 'dP5kdh', 'e7tONZ')
+function _omit(obj, keys) {
+  const res = { ...obj }
+  for (const key of keys) delete res[key]
+  return res
 }

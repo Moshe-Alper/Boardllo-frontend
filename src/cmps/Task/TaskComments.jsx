@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect } from 'react'
 import { useSelector } from 'react-redux'
 import { socketService } from '../../services/socket.service'
-import { updateTask } from '../../store/actions/board.actions'
+import { addTaskComment, updateTaskComment, removeTaskComment } from '../../store/actions/board.actions'
 import { showSuccessMsg, showErrorMsg } from '../../services/event-bus.service'
 
 export function TaskComments({ boardId, groupId, taskId }) {
@@ -17,14 +17,6 @@ export function TaskComments({ boardId, groupId, taskId }) {
     const task = board?.groups
         ?.find(g => g.id === groupId)
         ?.tasks?.find(t => t.id === taskId)
-
-    const handleSocketCommentUpdate = useCallback((updatedTask) => {
-        try {
-            updateTask(boardId, groupId, updatedTask)
-        } catch (err) {
-            console.error('Failed to sync comment update:', err)
-        }
-    }, [boardId, groupId])
 
     useEffect(() => {
         if (!task || !loggedInUser) return
@@ -45,10 +37,8 @@ export function TaskComments({ boardId, groupId, taskId }) {
             setIsTyping(false)
         })
 
-        // Listen for comment updates
-        socketService.on('comment-added', handleSocketCommentUpdate)
-        socketService.on('comment-updated', handleSocketCommentUpdate)
-        socketService.on('comment-removed', handleSocketCommentUpdate)
+        // Comments made by others arrive as a 'board-op' (see BoardDetails)
+        // and update the board in the store, which this component reads from
 
         // Cleanup when component unmounts
         return () => {
@@ -58,11 +48,8 @@ export function TaskComments({ boardId, groupId, taskId }) {
             socketService.emit('leave-task', taskId)
             socketService.off('user-typing')
             socketService.off('user-stopped-typing')
-            socketService.off('comment-added')
-            socketService.off('comment-updated')
-            socketService.off('comment-removed')
         }
-    }, [taskId, loggedInUser, handleSocketCommentUpdate, task])
+    }, [taskId, loggedInUser, task])
 
     function handleTyping() {
         socketService.emit('user-typing', {
@@ -82,25 +69,9 @@ export function TaskComments({ boardId, groupId, taskId }) {
         ev.preventDefault()
         if (!comment.trim()) return
 
-        const newComment = {
-            id: Date.now(),
-            txt: comment.trim(),
-            createdAt: new Date().toISOString(),
-            byMember: {
-                _id: loggedInUser._id,
-                fullname: loggedInUser.fullname,
-                imgUrl: loggedInUser.imgUrl
-            }
-        }
-
-        const updatedTask = {
-            ...task,
-            comments: [newComment, ...(task.comments || [])]
-        }
-
         try {
-            await updateTask(boardId, groupId, updatedTask)
-            socketService.emit('comment-added', updatedTask)
+            // The server sets the author, id and time
+            await addTaskComment(boardId, groupId, taskId, comment.trim())
             setComment('')
             showSuccessMsg('Comment added successfully')
         } catch (err) {
@@ -112,18 +83,8 @@ export function TaskComments({ boardId, groupId, taskId }) {
     async function handleUpdateComment(commentId) {
         if (!editText.trim()) return
 
-        const updatedTask = {
-            ...task,
-            comments: task.comments.map(c => 
-                c.id === commentId 
-                    ? { ...c, txt: editText.trim() }
-                    : c
-            )
-        }
-
         try {
-            await updateTask(boardId, groupId, updatedTask)
-            socketService.emit('comment-updated', updatedTask)
+            await updateTaskComment(boardId, groupId, taskId, commentId, editText.trim())
             setEditingCommentId(null)
             setEditText('')
             showSuccessMsg('Comment updated successfully')
@@ -134,14 +95,8 @@ export function TaskComments({ boardId, groupId, taskId }) {
     }
 
     async function handleDeleteComment(commentId) {
-        const updatedTask = {
-            ...task,
-            comments: task.comments.filter(c => c.id !== commentId)
-        }
-
         try {
-            await updateTask(boardId, groupId, updatedTask)
-            socketService.emit('comment-removed', updatedTask)
+            await removeTaskComment(boardId, groupId, taskId, commentId)
             showSuccessMsg('Comment removed successfully')
         } catch (err) {
             console.error('Failed to remove comment:', err)
