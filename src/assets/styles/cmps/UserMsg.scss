@@ -2,6 +2,8 @@
   position: fixed;
   top: 60px;
   right: 0.2em;
+  // Above the task details overlay (9999), so messages show while it's open
+  z-index: 10000;
 
   display: flex;
   align-items: center;

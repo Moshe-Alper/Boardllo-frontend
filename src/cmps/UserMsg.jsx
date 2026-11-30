@@ -9,10 +9,8 @@ export function UserMsg() {
     useEffect(() => {
         const unsubscribe = eventBus.on('show-msg', msg => {
             setMsg(msg)
-            if (timeoutIdRef.current) {
-                timeoutIdRef.current = null
-                clearTimeout(timeoutIdRef.current)
-            }
+            // Restart the timer so an earlier message's timeout doesn't hide this one early
+            if (timeoutIdRef.current) clearTimeout(timeoutIdRef.current)
             timeoutIdRef.current = setTimeout(closeMsg, 3000)
         })
 

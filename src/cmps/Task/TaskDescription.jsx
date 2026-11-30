@@ -1,98 +1,72 @@
-import React, { useState } from 'react'
-import { Box, Typography, Button, TextField, IconButton } from '@mui/material'
-import { styled } from '@mui/material/styles'
+import { useEffect, useState } from 'react'
 
-const StyledButton = styled(Button)({
-  textTransform: 'none',
-  padding: '6px 12px',
-  fontSize: '14px',
-  borderRadius: '3px',
-  '&.MuiButton-contained': {
-    backgroundColor: '#0079BF',
-    '&:hover': {
-      backgroundColor: '#026AA7'
-    }
-  }
-})
-
-const StyledIconButton = styled(IconButton)({
-  color: '#172B4D',
-  padding: '6px',
-  borderRadius: '3px',
-  '&:hover': {
-    backgroundColor: '#091E420F'
-  }
-})
-
-const StyledTextField = styled(TextField)({
-  '& .MuiOutlinedInput-root': {
-    fontSize: '14px',
-    color: '#172B4D',
-    backgroundColor: '#fff',
-    '& fieldset': {
-      borderColor: '#091E4224'
-    }
-  }
-})
+const TOOLBAR_BUTTONS = [
+  { label: 'Aa', title: 'Text style', className: 'text-style' },
+  { label: <strong>B</strong>, title: 'Bold' },
+  { label: <em>I</em>, title: 'Italic' },
+  { label: '...', title: 'More formatting' },
+  { label: '•', title: 'Bulleted list' },
+  { label: '🔗', title: 'Link' },
+  { label: '@', title: 'Mention' },
+  { label: '+', title: 'Insert' },
+]
 
 export function TaskDescription({ initialDescription = '', onDescriptionUpdate }) {
   const [isEditing, setIsEditing] = useState(false)
   const [description, setDescription] = useState(initialDescription)
   const [tempDescription, setTempDescription] = useState(initialDescription)
 
+  // Pick up changes made elsewhere (e.g. another member, via the socket)
+  // unless this user is in the middle of editing
+  useEffect(() => {
+    if (isEditing) return
+    setDescription(initialDescription)
+    setTempDescription(initialDescription)
+  }, [initialDescription])
+
   function handleSave() {
-    console.log('Saving description:', tempDescription)
     onDescriptionUpdate(tempDescription)
     setDescription(tempDescription)
     setIsEditing(false)
   }
 
+  function handleCancel() {
+    setTempDescription(description)
+    setIsEditing(false)
+  }
+
   if (isEditing) {
     return (
-      <Box sx={{ border:'1px solid black', p: 1.5, borderRadius: '3px' }}>
-        <Box sx={{ display: 'flex', gap: 0.5, mb: 1 }}>
-          <StyledButton size="small" sx={{ bgcolor: 'transparent' }}>Aa</StyledButton>
-          <StyledIconButton size="small"><strong>B</strong></StyledIconButton>
-          <StyledIconButton size="small"><em>I</em></StyledIconButton>
-          <StyledIconButton size="small" >...</StyledIconButton>
-          <StyledIconButton size="small" >•</StyledIconButton>
-          <StyledIconButton size="small" >🔗</StyledIconButton>
-          <StyledIconButton size="small" >@</StyledIconButton>
-          <StyledIconButton size='small' >+</StyledIconButton>
-        </Box>
-        <StyledTextField
-          multiline
-          fullWidth
-          minRows={4}
+      <div className="description-editor">
+        {/* Formatting toolbar - not wired up yet */}
+        <div className="description-toolbar">
+          {TOOLBAR_BUTTONS.map(({ label, title, className = '' }) => (
+            <button key={title} type="button" title={title} className={className}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <textarea
+          className="description-textarea"
+          rows={4}
           value={tempDescription}
           onChange={(ev) => setTempDescription(ev.target.value)}
           placeholder="Add a more detailed description..."
+          autoFocus
         />
-        <Box sx={{ display: 'flex', gap: 1, mt: 1.5 }}>
-          <StyledButton variant="contained" onClick={handleSave}>Save</StyledButton>
-          <StyledButton onClick={() => setIsEditing(false)}>Cancel</StyledButton>
-          <Box sx={{ flexGrow: 1 }} />
-        </Box>
-      </Box>
+        <div className="description-actions">
+          <button type="button" className="btn-save" onClick={handleSave}>Save</button>
+          <button type="button" className="btn-cancel" onClick={handleCancel}>Cancel</button>
+        </div>
+      </div>
     )
   }
 
   return (
-    <Box 
-      onClick={() => setIsEditing(true)}
-      sx={{ 
-        p: 1.5, 
-        cursor: 'pointer',
-        '&:hover': { bgcolor: '#091E420F' }
-      }}
-    >
-      <Typography sx={{ 
-        fontSize: 14,
-        color: description ? '#172B4D' : '#5E6C84',
-        fontStyle: description ? 'normal' : 'italic'
-      }}>
+    <div className="description-viewer" onClick={() => setIsEditing(true)}>
+      <p className={description ? 'description-text' : 'description-placeholder'}>
         {description || 'Add a more detailed description...'}
-      </Typography>
-    </Box>
+      </p>
+    </div>
   )
 }

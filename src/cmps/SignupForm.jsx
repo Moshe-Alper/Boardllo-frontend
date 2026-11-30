@@ -46,6 +46,8 @@ export function SignupForm() {
             value={credentials.username}
             placeholder='Enter your username'
             onChange={handleChange}
+            minLength={3}
+            maxLength={50}
             required
           />
         </div>
@@ -56,8 +58,10 @@ export function SignupForm() {
             type='password'
             name='password'
             value={credentials.password}
-            placeholder='Enter your password'
+            placeholder='Enter your password (6+ characters)'
             onChange={handleChange}
+            minLength={6}
+            maxLength={72}
             required
           />
         </div>

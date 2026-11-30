@@ -1,42 +1,117 @@
-// Description.scss
-.description-editor,
-.description-viewer {
-  padding: 16px;
-  border-radius: 8px;
-  background-color: #fff;
-
-  .description-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 16px;
-  }
-
-  .button-group {
-    display: flex;
-    gap: 8px;
-  }
-
-  .description-textarea {
-    width: 100%;
-    margin-top: 8px;
-  }
-}
+// TaskDescription.jsx - the description viewer / editor inside task details
 
 .description-viewer {
+  padding: 12px;
+  border-radius: 3px;
   cursor: pointer;
 
   &:hover {
-    background-color: #f5f5f5;
+    background-color: #091e420f;
+  }
+
+  p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 
   .description-text {
-    color: #333;
-    line-height: 1.5;
+    color: #172b4d;
   }
 
   .description-placeholder {
-    color: #999;
+    color: #5e6c84;
     font-style: italic;
+  }
+}
+
+.description-editor {
+  padding: 12px;
+  border: 1px solid black;
+  border-radius: 3px;
+
+  .description-toolbar {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 8px;
+
+    button {
+      min-width: 30px;
+      padding: 6px;
+      border: none;
+      border-radius: 3px;
+      background: transparent;
+      color: #172b4d;
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+
+      &:hover {
+        background-color: #091e420f;
+      }
+
+      &.text-style {
+        padding: 6px 12px;
+      }
+    }
+  }
+
+  .description-textarea {
+    display: block;
+    width: 100%;
+    min-height: 96px;
+    padding: 8.5px 14px;
+    border: 1px solid #091e4224;
+    border-radius: 4px;
+    background-color: #fff;
+    color: #172b4d;
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.4375;
+    resize: vertical;
+
+    &:hover {
+      border-color: #172b4d;
+    }
+
+    &:focus {
+      outline: none;
+      border-color: #0079bf;
+      box-shadow: inset 0 0 0 1px #0079bf;
+    }
+  }
+
+  .description-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+
+    button {
+      padding: 6px 12px;
+      border: none;
+      border-radius: 3px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .btn-save {
+      background-color: #0079bf;
+      color: #fff;
+
+      &:hover {
+        background-color: #026aa7;
+      }
+    }
+
+    .btn-cancel {
+      background: transparent;
+      color: #0079bf;
+
+      &:hover {
+        background-color: #091e420f;
+      }
+    }
   }
 }
