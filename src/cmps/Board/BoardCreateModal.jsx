@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { X } from 'lucide-react';
-import { addBoard, updateBoard } from '../../store/actions/board.actions.js';
+import { addBoard, patchBoard } from '../../store/actions/board.actions.js';
 import {
   showSuccessMsg,
   showErrorMsg,
@@ -25,7 +25,7 @@ export function BoardCreateModal({ isOpen, onClose, position, board = null }) {
       };
 
       if (isEditing) {
-        const savedBoard = await updateBoard({ ...board, ...boardData });
+        const savedBoard = await patchBoard(board._id, { title: boardData.title });
         showSuccessMsg(`Board "${title}" updated successfully`);
         onClose();
         return savedBoard;
