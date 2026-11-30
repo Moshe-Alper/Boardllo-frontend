@@ -115,6 +115,22 @@
       flex-direction: column;
       gap: $spacing-sm;
 
+      .save-btn,
+      .remove-btn {
+        width: 100%;
+        margin: 0;
+        padding: 6px 16px;
+        border: none;
+        border-radius: $border-radius-small;
+        font-size: 0.875rem;
+        line-height: 1.75;
+        cursor: pointer;
+      }
+
+      .save-btn {
+        color: $background-white;
+      }
+
       .save-btn {
         background-color: $primary-blue;
         text-transform: none;

@@ -1,33 +1,152 @@
-.sidebar {
-  .MuiDrawer-paper {
-    background-color: $primary-blue;
-    color: $background-white;
+// BoardSidebar.jsx - workspace sidebar on the left of the board
+$sidebar-bg: #0a3d8f;
+$sidebar-width: 280px;
+
+.board-sidebar {
+  .sidebar-rail {
+    position: fixed;
+    top: 48px;
+    left: 0;
+    width: 20px;
+    height: 100vh;
+    z-index: 1200;
+    background-color: $sidebar-bg;
+    cursor: pointer;
   }
 
-  .MuiList-root {
-    padding-block-start: 0;
-  }
-
-  .MuiListItemButton-root {
-    border-radius: $border-radius-small;
-    margin: $spacing-xs $spacing-sm;
+  .sidebar-open-btn {
+    position: fixed;
+    top: 65px;
+    left: 5px;
+    z-index: 1300;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0;
+    padding: 0;
+    border: 1px solid rgba(200, 186, 186, 0.22);
+    border-radius: 50%;
+    background-color: #0055cc;
+    color: #fff;
 
     &:hover {
-      background-color: $primary-hover-blue;
-      transition: $hover-transition;
+      background-color: #003366;
     }
   }
 
-  .MuiListItemIcon-root {
-    color: $background-white;
+  .sidebar-panel {
+    position: fixed;
+    top: 48px;
+    left: 0;
+    z-index: 1200;
+    display: flex;
+    flex-direction: column;
+    width: $sidebar-width;
+    height: 100vh;
+    overflow-y: auto;
+    background-color: $sidebar-bg;
+    color: #fff;
+    border-right: 1px solid rgba(0, 0, 0, 0.12);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform 225ms cubic-bezier(0, 0, 0.2, 1), visibility 0s linear 225ms;
+
+    &.open {
+      transform: none;
+      visibility: visible;
+      transition: transform 225ms cubic-bezier(0, 0, 0.2, 1);
+    }
   }
 
-  .MuiListItemText-primary {
-    font-weight: 500;
+  .sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 3.5rem;
+    padding-inline: 1rem 0.5rem;
+    border-bottom: 0.5px solid rgba(208, 198, 198, 0.22);
+
+    h3 {
+      margin: 0;
+      font-size: 0.875rem;
+    }
+  }
+
+  .sidebar-close-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    margin: 0;
+    padding: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #fff;
+
+    &:hover {
+      background-color: rgba(255, 255, 255, 0.08);
+    }
+  }
+
+  .sidebar-boards {
+    margin: 0;
+    padding: 8px 0;
+    list-style: none;
+
+    li {
+      position: relative;
+      display: flex;
+      align-items: center;
+
+      // Unstarred boards show an outline star on hover only
+      &:not(.starred) .star-icon {
+        display: none;
+      }
+
+      &:hover .star-icon {
+        display: block;
+      }
+    }
+  }
+
+  .sidebar-board-btn {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+    margin: 0;
+    padding: 8px 48px 8px 1.25rem;
+    border-radius: 0;
+    background: transparent;
+    color: #fff;
+    font: inherit;
     font-size: 0.875rem;
+    text-align: start;
+
+    &:hover {
+      background-color: rgba(255, 255, 255, 0.08);
+    }
+
+    .board-icon {
+      flex-shrink: 0;
+    }
+
+    .board-title {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      line-height: 1.5;
+    }
   }
 
-  .MuiListItemButton-root:active {
-    background-color: darken($primary-blue, 30%);
+  .star-icon {
+    position: absolute;
+    right: 12px;
+    pointer-events: none;
+    color: #fff;
   }
 }

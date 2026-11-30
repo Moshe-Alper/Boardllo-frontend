@@ -13,21 +13,11 @@
         align-items: center;
         gap: $spacing-xs;
         
-        .MuiTextField-root {
-            width: 100%;
-            margin: 0;
-            
-            .MuiOutlinedInput-root {
-                height: 2rem;  // 32px
-                background-color: $background-white;
-            }
-            
-            .MuiOutlinedInput-input {
-                padding: 0.25rem 0.5rem;  // 4px 8px
-                font-size: 0.875rem;  // 14px
-                font-weight: 600;
-                color: $text-primary;
-            }
+        .group-title-input {
+            height: 2rem;  // 32px
+            padding: 0.25rem 0.5rem;  // 4px 8px
+            font-size: 0.875rem;  // 14px
+            font-weight: 600;
         }
         
         h5 {

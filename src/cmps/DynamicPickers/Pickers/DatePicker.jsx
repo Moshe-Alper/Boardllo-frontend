@@ -1,5 +1,4 @@
-import React, { useState, useEffect } from 'react'
-import { TextField, Select, MenuItem, Button } from '@mui/material'
+import { useState, useEffect } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import dayjs from 'dayjs'
 
@@ -137,11 +136,9 @@ export function DatePicker({ initialTask, onDateUpdate, onClose }) {
       <div className="date-fields">
         <div className="field-group">
           <label>Start date</label>
-          <TextField
+          <input
             placeholder="D/M/YYYY"
-            size="small"
-            fullWidth
-            className="start-date-input"
+            className="form-input start-date-input"
             value={startDate}
             onChange={handleStartDateChange}
           />
@@ -150,35 +147,29 @@ export function DatePicker({ initialTask, onDateUpdate, onClose }) {
         <div className="field-group">
           <label>Due date</label>
           <div className="due-date-group">
-            <TextField
+            <input
               value={currentDate.format('DD/MM/YYYY')}
-              size="small"
-              className="date-input"
+              className="form-input date-input"
+              readOnly
             />
-            <TextField
+            <input
               type="time"
               value={dueTime}
               onChange={handleTimeChange}
-              size="small"
-              className="time-input"
+              className="form-input time-input"
             />
           </div>
         </div>
 
         <div className="field-group">
           <label>Set due date reminder</label>
-          <Select
-            value={reminder}
-            onChange={handleReminderChange}
-            size="small"
-            fullWidth
-          >
-            <MenuItem value="none">None</MenuItem>
-            <MenuItem value="15">15 Minutes before</MenuItem>
-            <MenuItem value="30">30 Minutes before</MenuItem>
-            <MenuItem value="60">1 Hour before</MenuItem>
-            <MenuItem value="1440">1 Day before</MenuItem>
-          </Select>
+          <select className="form-input" value={reminder} onChange={handleReminderChange}>
+            <option value="none">None</option>
+            <option value="15">15 Minutes before</option>
+            <option value="30">30 Minutes before</option>
+            <option value="60">1 Hour before</option>
+            <option value="1440">1 Day before</option>
+          </select>
         </div>
 
         <p className="reminder-text">
@@ -186,22 +177,12 @@ export function DatePicker({ initialTask, onDateUpdate, onClose }) {
         </p>
 
         <div className="button-group">
-          <Button 
-            variant="contained" 
-            fullWidth 
-            className="save-btn"
-            onClick={handleSave}
-          >
+          <button type="button" className="save-btn" onClick={handleSave}>
             Save
-          </Button>
-          <Button 
-            variant="outlined" 
-            fullWidth
-            className="remove-btn"
-            onClick={handleRemove}
-          >
+          </button>
+          <button type="button" className="remove-btn" onClick={handleRemove}>
             Remove
-          </Button>
+          </button>
         </div>
       </div>
     </div>

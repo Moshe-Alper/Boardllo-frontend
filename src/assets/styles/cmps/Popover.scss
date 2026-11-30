@@ -1,0 +1,44 @@
+// Popover.jsx - floating panel used for list actions and task quick actions
+.popover {
+  position: fixed;
+  z-index: 1300;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  background-color: $background-white;
+  border-radius: $border-radius-medium;
+  box-shadow: $shadow-medium;
+}
+
+// Plain text inputs and selects that replaced MUI's TextField / Select
+.form-input {
+  display: block;
+  width: 100%;
+  height: 2.25rem;
+  margin: 0;
+  padding: 0 0.75rem;
+  border: 1px solid #091e4224;
+  border-radius: $border-radius-small;
+  background-color: $background-white;
+  color: $text-primary;
+  font: inherit;
+  font-size: 0.875rem;
+
+  &:hover {
+    border-color: $text-primary;
+  }
+
+  &:focus {
+    outline: none;
+    border-color: $primary-blue;
+    box-shadow: inset 0 0 0 1px $primary-blue;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+select.form-input {
+  padding-inline-end: 0.5rem;
+  cursor: pointer;
+}
