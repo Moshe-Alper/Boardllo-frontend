@@ -20,7 +20,6 @@ export const SOCKET_EVENT_TASK_COMMENT_ADDED = 'task-comment-added'
 export const SOCKET_EVENT_TASK_TYPING = 'task-user-typing'
 export const SOCKET_EVENT_TASK_STOPPED_TYPING = 'task-stopped-typing'
 
-const SOCKET_EMIT_LOGIN = 'set-user-socket'
 const SOCKET_EMIT_LOGOUT = 'unset-user-socket'
 
 const baseUrl = process.env.NODE_ENV === 'production' ? '' : '//localhost:3030'
@@ -40,9 +39,9 @@ function createSocketService() {
     var socket = null
     const socketService = {
         setup() {
-            socket = io(baseUrl)
-            const user = userService.getLoggedinUser()
-            if (user) this.login(user._id)
+            // withCredentials sends the httpOnly loginToken cookie on the handshake,
+            // which is how the server authenticates this socket
+            socket = io(baseUrl, { withCredentials: true })
         },
         on(eventName, cb) {
             socket.on(eventName, cb)
@@ -56,11 +55,15 @@ function createSocketService() {
             if (!socket) return
             socket.emit(eventName, data)
         },
-        login(userId) {
-            socket.emit(SOCKET_EMIT_LOGIN, userId)
+        // The server reads the user from the cookie at handshake time,
+        // so reconnect after login/logout to pick up the new cookie
+        login() {
+            _reconnect()
         },
         logout() {
+            if (!socket) return
             socket.emit(SOCKET_EMIT_LOGOUT)
+            _reconnect()
         },
         terminate() {
             socket = null
@@ -87,6 +90,13 @@ function createSocketService() {
             socket.emit(SOCKET_EVENT_TASK_STOPPED_TYPING, { taskId })
         }
     }
+
+    function _reconnect() {
+        if (!socket) return
+        socket.disconnect()
+        socket.connect()
+    }
+
     return socketService
 }
 
