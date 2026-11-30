@@ -49,9 +49,8 @@ async function signup(userCred) {
         const user = await httpService.post('auth/signup', userCred)
         return _saveLocalUser(user)
     } catch (err) {
-        if (err.response?.status === 400) {
-            throw new Error('Username already exists or invalid input')
-        }
+        if (err.response?.status === 409) throw new Error('Username already taken')
+        if (err.response?.status === 400) throw new Error('Invalid signup details')
         throw err
     }
 }
