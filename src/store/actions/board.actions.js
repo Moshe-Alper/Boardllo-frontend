@@ -157,6 +157,22 @@ export async function assignMemberToTask(boardId, taskId, memberId) {
   return updateTask(boardId, group.id, { ...task, memberIds: [...(task.memberIds || []), memberId] })
 }
 
+// Member Actions
+
+// Owner only. The member shows once the server has saved them
+export async function addBoardMember(boardId, userId) {
+  const member = await boardService.addMember(boardId, userId)
+  _apply({ type: 'member-add', boardId, member })
+  return member
+}
+
+// The owner removing someone, or a member removing themselves (leaving the board)
+export function removeBoardMember(boardId, userId) {
+  return _optimistic(boardId, { type: 'member-remove', userId }, () =>
+    boardService.removeMember(boardId, userId)
+  )
+}
+
 // Comment Actions - the server sets the author, id and time
 
 export async function addTaskComment(boardId, groupId, taskId, txt) {

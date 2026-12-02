@@ -71,6 +71,39 @@ export function applyBoardOp(board, op) {
             }
         }
 
+        case 'member-add': {
+            const members = board.members || []
+            const id = String(op.member._id)
+            if (members.some(m => String(m._id) === id)) {
+                return { ...board, members: members.map(m => (String(m._id) === id ? { ...m, ...op.member } : m)) }
+            }
+            return { ...board, members: [...members, op.member] }
+        }
+
+        case 'member-remove': {
+            // Also takes them off the tasks they were assigned to or watching (as the server does)
+            const userId = String(op.userId)
+            const members = board.members || []
+            const rest = members.filter(m => String(m._id) !== userId)
+            const without = ids => (ids || []).filter(id => String(id) !== userId)
+            const hasUser = ids => (ids || []).some(id => String(id) === userId)
+            const isOnTask = t => hasUser(t.memberIds) || hasUser(t.watchers)
+            if (rest.length === members.length && !groups.some(g => (g.tasks || []).some(isOnTask))) return board
+            return {
+                ...board,
+                members: rest,
+                groups: groups.map(g => {
+                    if (!(g.tasks || []).some(isOnTask)) return g
+                    return {
+                        ...g,
+                        tasks: g.tasks.map(t => (isOnTask(t)
+                            ? { ...t, memberIds: without(t.memberIds), watchers: without(t.watchers) }
+                            : t)),
+                    }
+                }),
+            }
+        }
+
         case 'msg-add':
             if ((board.msgs || []).some(m => m.id === op.msg.id)) return board
             return { ...board, msgs: [...(board.msgs || []), op.msg] }

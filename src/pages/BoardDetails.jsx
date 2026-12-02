@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams, useNavigate } from 'react-router-dom'
 import { useSelector, useDispatch } from 'react-redux'
 import { boardService } from '../services/board'
 import { showSuccessMsg, showErrorMsg } from '../services/event-bus.service'
@@ -30,6 +30,8 @@ export function BoardDetails() {
   })
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const dispatch = useDispatch()
+  const navigate = useNavigate()
+  const loggedinUserId = useSelector((storeState) => storeState.userModule.user?._id)
 
   const toggleSidebar = () => {
     const newSidebarState = !isSidebarOpen
@@ -49,13 +51,24 @@ export function BoardDetails() {
 
   // Live updates: the server sends each saved change made by others as a 'board-op'
   useEffect(() => {
+    function onBoardOp(op) {
+      // Removed from this board (by the owner, or by leaving in another tab):
+      // the server has already stopped sending us its updates
+      if (op.type === 'member-remove' && String(op.userId) === String(loggedinUserId)
+        && String(op.boardId) === String(boardId)) {
+        showErrorMsg('You are no longer a member of this board')
+        navigate('/board')
+        return
+      }
+      applyRemoteBoardOp(op)
+    }
     socketService.joinBoard(boardId)
-    socketService.on(SOCKET_EVENT_BOARD_OP, applyRemoteBoardOp)
+    socketService.on(SOCKET_EVENT_BOARD_OP, onBoardOp)
     return () => {
-      socketService.off(SOCKET_EVENT_BOARD_OP, applyRemoteBoardOp)
+      socketService.off(SOCKET_EVENT_BOARD_OP, onBoardOp)
       socketService.leaveBoard(boardId)
     }
-  }, [boardId])
+  }, [boardId, loggedinUserId, navigate])
 
   async function onAddGroup(boardId) {
     if (!newGroupTitle.trim()) {
