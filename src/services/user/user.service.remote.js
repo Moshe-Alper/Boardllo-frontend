@@ -7,6 +7,7 @@ export const userService = {
     logout,
     signup,
     getUsers,
+    searchUsers,
     getById,
     remove,
     update,
@@ -17,6 +18,11 @@ export const userService = {
 
 function getUsers() {
     return httpService.get(`user`)
+}
+
+// Any logged-in user; resolves to [{ _id, fullname, imgUrl }] (txt: 2+ characters)
+function searchUsers(txt) {
+    return httpService.get('user/search', { txt })
 }
 
 async function getById(userId) {

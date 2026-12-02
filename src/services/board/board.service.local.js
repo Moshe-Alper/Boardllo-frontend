@@ -25,6 +25,9 @@ export const boardService = {
   addTaskComment,
   updateTaskComment,
   removeTaskComment,
+
+  addMember,
+  removeMember,
 }
 
 window.cs = boardService
@@ -175,6 +178,18 @@ async function removeTaskComment(boardId, groupId, taskId, commentId) {
   const task = _getTask(await getById(boardId), groupId, taskId)
   const comments = (task.comments || []).filter(c => String(c.id) !== String(commentId))
   return { task: await updateTask(boardId, groupId, taskId, { comments }) }
+}
+
+async function addMember(boardId, userId) {
+  const { _id, fullname, imgUrl } = await userService.getById(userId)
+  const member = { _id, fullname, imgUrl }
+  await _applyAndSave(boardId, { type: 'member-add', member })
+  return member
+}
+
+async function removeMember(boardId, userId) {
+  await _applyAndSave(boardId, { type: 'member-remove', userId })
+  return userId
 }
 
 async function _applyAndSave(boardId, op) {

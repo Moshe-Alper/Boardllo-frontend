@@ -8,6 +8,7 @@ export const userService = {
   logout,
   signup,
   getUsers,
+  searchUsers,
   getById,
   remove,
   update,
@@ -19,6 +20,14 @@ export const userService = {
 
 function getUsers() {
   return storageService.query('user')
+}
+
+async function searchUsers(txt) {
+  const lowerTxt = txt.trim().toLowerCase()
+  const users = await storageService.query('user')
+  return users
+    .filter(user => user.fullname?.toLowerCase().includes(lowerTxt))
+    .map(({ _id, fullname, imgUrl }) => ({ _id, fullname, imgUrl }))
 }
 
 async function getById(userId) {

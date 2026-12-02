@@ -24,6 +24,9 @@ export const boardService = {
     addTaskComment,
     updateTaskComment,
     removeTaskComment,
+
+    addMember,
+    removeMember,
 }
 
 async function query(filterBy = { txt: '', archivedAt: '', sortField: '', sortDir: '' }) {
@@ -97,6 +100,17 @@ function updateTaskComment(boardId, groupId, taskId, commentId, txt) {
 
 function removeTaskComment(boardId, groupId, taskId, commentId) {
     return httpService.delete(`${_taskUrl(boardId, groupId, taskId)}/comment/${commentId}`)
+}
+
+// Members - owner adds; owner removes anyone, a member can remove themselves
+
+// Resolves to the added member ({ _id, fullname, imgUrl })
+function addMember(boardId, userId) {
+    return httpService.post(`${_boardUrl(boardId)}/member`, { userId })
+}
+
+function removeMember(boardId, userId) {
+    return httpService.delete(`${_boardUrl(boardId)}/member/${userId}`)
 }
 
 function _boardUrl(boardId) {

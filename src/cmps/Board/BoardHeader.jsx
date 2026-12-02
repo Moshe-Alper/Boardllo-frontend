@@ -6,11 +6,14 @@ import { BoardMenu } from './BoardMenu'
 import { Droppable } from "react-beautiful-dnd"
 import { MemberDraggable } from '../DragDropSystem'
 import { Loader } from '../Loader'
+import { BoardSharePicker } from './BoardSharePicker'
 
 export function BoardHeader({ board, isSidebarOpen }) {
   const [isEditingTitle, setIsEditingTitle] = useState(false)
   const [title, setTitle] = useState(board?.title || '')
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [isShareOpen, setIsShareOpen] = useState(false)
+  const shareBtnRef = useRef(null)
   const textareaRef = useRef(null)
 
   useEffect(() => {
@@ -76,6 +79,23 @@ export function BoardHeader({ board, isSidebarOpen }) {
           </div>
         )}
       </Droppable>
+
+      <button
+        ref={shareBtnRef}
+        className='header-btn share-btn'
+        onClick={() => setIsShareOpen(!isShareOpen)}
+        aria-expanded={isShareOpen}
+      >
+        <img src={svgService.memberIcon} alt='' />
+        <span>Share</span>
+      </button>
+
+      <BoardSharePicker
+        board={board}
+        anchorEl={shareBtnRef.current}
+        isOpen={isShareOpen}
+        onClose={() => setIsShareOpen(false)}
+      />
 
       <button className='header-btn' onClick={() => setIsMenuOpen(!isMenuOpen)}>
         <img src={svgService.threeDotsIcon} alt='Menu' />

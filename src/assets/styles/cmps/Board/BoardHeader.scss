@@ -1,6 +1,6 @@
 .board-header {
   display: grid;
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: 1fr auto auto auto;
   padding-inline-start: rem(24px);
   align-items: center;
   justify-content: center;
@@ -16,7 +16,7 @@
   }
 
   @media (max-width: $breakpoint-mobile) {
-    grid-template-columns: auto 1fr auto; // Move title to middle
+    grid-template-columns: auto 1fr auto auto; // Move title to middle
     padding: 0 rem(8px);
     gap: $spacing-xs;
   }
@@ -227,6 +227,147 @@
 
     &:hover {
       background: rgba(255, 255, 255, 0.3);
+    }
+  }
+}
+
+// "Share" button in the header
+.board-header .share-btn {
+  gap: $spacing-xs;
+  background: rgba(255, 255, 255, 0.2);
+  font-size: rem(14px);
+  font-weight: 600;
+
+  @media (max-width: $breakpoint-mobile) {
+    span {
+      display: none; // icon only
+    }
+  }
+}
+
+// BoardSharePicker.jsx - member search / list, inside a Popover
+.board-share-picker {
+  width: rem(320px);
+  padding: $spacing-sm $spacing-md $spacing-md;
+  color: $text-primary;
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-block-end: $spacing-sm;
+
+    h2 {
+      margin: 0;
+      font-size: rem(14px);
+      font-weight: 600;
+    }
+  }
+
+  .close-btn {
+    width: rem(28px);
+    height: rem(28px);
+    border: none;
+    border-radius: $border-radius-small;
+    background: transparent;
+    color: $text-secondary;
+    font-size: rem(18px);
+    cursor: pointer;
+
+    &:hover {
+      background: $background-light;
+    }
+  }
+
+  h3 {
+    margin: $spacing-md 0 $spacing-xs;
+    font-size: rem(12px);
+    font-weight: 600;
+    color: $text-secondary;
+  }
+
+  .share-hint {
+    margin: $spacing-sm 0 0;
+    font-size: rem(13px);
+    color: $text-secondary;
+  }
+
+  .share-list {
+    list-style: none;
+    margin: $spacing-xs 0 0;
+    padding: 0;
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: $spacing-sm;
+      padding: $spacing-xs 0;
+    }
+  }
+
+  .share-avatar {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: rem(28px);
+    height: rem(28px);
+    border-radius: 50%;
+    overflow: hidden;
+    background: $background-grey-subtle;
+    font-size: rem(12px);
+    font-weight: 600;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  .share-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: rem(14px);
+  }
+
+  .share-tag,
+  .share-role {
+    font-size: rem(12px);
+    color: $text-secondary;
+  }
+
+  .share-action {
+    padding: rem(4px) rem(10px);
+    border: none;
+    border-radius: $border-radius-small;
+    font: inherit;
+    font-size: rem(13px);
+    cursor: pointer;
+
+    &.add {
+      background: $primary-blue;
+      color: $text-white;
+
+      &:hover {
+        background: $secondary-blue;
+      }
+    }
+
+    &.remove {
+      background: $background-light;
+      color: $text-primary;
+
+      &:hover {
+        background: $background-grey-subtle;
+      }
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: default;
     }
   }
 }
