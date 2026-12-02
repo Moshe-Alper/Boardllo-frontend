@@ -23,6 +23,8 @@ export const SOCKET_EVENT_TASK_STOPPED_TYPING = 'task-stopped-typing'
 
 // Board Events - the server emits a 'board-op' after saving each change
 export const SOCKET_EVENT_BOARD_OP = 'board-op'
+// Sent to the user themselves (all their tabs): { type: 'added' | 'removed', boardId, title }
+export const SOCKET_EVENT_BOARD_MEMBERSHIP = 'board-membership'
 const SOCKET_EMIT_BOARD_JOIN = 'board-join'
 const SOCKET_EMIT_BOARD_LEAVE = 'board-leave'
 

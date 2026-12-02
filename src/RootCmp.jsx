@@ -16,8 +16,12 @@ import { MobileSearch } from './cmps/MobileSearch.jsx'
 import { DynamicPicker } from './cmps/DynamicPickers/DynamicPicker.jsx'
 import { DynamicModal } from './cmps/DynamicModal.jsx'
 import { TaskDetails } from './cmps/Task/TaskDetails.jsx'
+import { useBoardMembershipEvents } from './customHooks/useBoardMembershipEvents'
 
 export function RootCmp() {
+  // "You were added to / removed from a board", on every page
+  useBoardMembershipEvents()
+
   return (
     <div className='main-container'>
       <AppHeader />
