@@ -110,6 +110,24 @@ export async function updateUserName(user) {
   }
 }
 
+// On app start: restore the session from the login cookie (works in new tabs,
+// and picks up name / admin changes made since the last login)
+export async function loadLoggedinUser() {
+  try {
+    const user = await userService.getMe()
+    store.dispatch({ type: SET_USER, user })
+  } catch (err) {
+    // Server unreachable: keep whatever user was cached in this tab
+    console.log("Cannot load logged-in user", err)
+  }
+}
+
+// The server said the login is no longer valid
+export function clearLoggedinUser() {
+  userService.clearLocalUser()
+  store.dispatch({ type: SET_USER, user: null })
+}
+
 export function toggleIsSignUp(isSignup) {
   store.dispatch({ type: IS_SIGNUP, isSignup })
 }

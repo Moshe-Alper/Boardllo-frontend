@@ -1,4 +1,8 @@
-import { Routes, Route } from 'react-router'
+import { useEffect } from 'react'
+import { Routes, Route, useNavigate } from 'react-router'
+
+import { httpService } from './services/http.service'
+import { loadLoggedinUser, clearLoggedinUser } from './store/actions/user.actions'
 
 import { HomePage } from './pages/HomePage'
 import { BoardIndex } from './pages/BoardIndex.jsx'
@@ -21,6 +25,17 @@ import { useBoardMembershipEvents } from './customHooks/useBoardMembershipEvents
 export function RootCmp() {
   // "You were added to / removed from a board", on every page
   useBoardMembershipEvents()
+
+  // Restore the session from the login cookie, and when a request answers 401
+  // (login expired or removed) drop the user and go to the login page
+  const navigate = useNavigate()
+  useEffect(() => {
+    httpService.setUnauthorizedHandler(() => {
+      clearLoggedinUser()
+      navigate('/login')
+    })
+    loadLoggedinUser()
+  }, [navigate])
 
   return (
     <div className='main-container'>
