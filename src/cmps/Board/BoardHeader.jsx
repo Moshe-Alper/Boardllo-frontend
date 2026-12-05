@@ -13,7 +13,8 @@ export function BoardHeader({ board, isSidebarOpen }) {
   const [title, setTitle] = useState(board?.title || '')
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isShareOpen, setIsShareOpen] = useState(false)
-  const shareBtnRef = useRef(null)
+  // The Share button element, for positioning the share picker
+  const [shareBtnEl, setShareBtnEl] = useState(null)
   const textareaRef = useRef(null)
 
   useEffect(() => {
@@ -81,7 +82,7 @@ export function BoardHeader({ board, isSidebarOpen }) {
       </Droppable>
 
       <button
-        ref={shareBtnRef}
+        ref={setShareBtnEl}
         className='header-btn share-btn'
         onClick={() => setIsShareOpen(!isShareOpen)}
         aria-expanded={isShareOpen}
@@ -90,12 +91,14 @@ export function BoardHeader({ board, isSidebarOpen }) {
         <span>Share</span>
       </button>
 
-      <BoardSharePicker
-        board={board}
-        anchorEl={shareBtnRef.current}
-        isOpen={isShareOpen}
-        onClose={() => setIsShareOpen(false)}
-      />
+      {/* Mounted only while open, so the search starts fresh each time */}
+      {isShareOpen && (
+        <BoardSharePicker
+          board={board}
+          anchorEl={shareBtnEl}
+          onClose={() => setIsShareOpen(false)}
+        />
+      )}
 
       <button className='header-btn' onClick={() => setIsMenuOpen(!isMenuOpen)}>
         <img src={svgService.threeDotsIcon} alt='Menu' />

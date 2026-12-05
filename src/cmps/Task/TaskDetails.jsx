@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useSelector } from 'react-redux'
 import { useNavigate, useParams } from 'react-router'
 import { boardService } from '../../services/board'
@@ -31,16 +31,10 @@ export function TaskDetails() {
     const navigate = useNavigate()
     const { boardId, taskId } = useParams()
     const board = useSelector(storeState => storeState.boardModule.board)
-    const [task, setTask] = useState(null)
-    const [currGroup, setCurrGroup] = useState(null)
+    // Read from the board in the store: saving updates it (optimistically,
+    // then with the server's copy), and so do other members' changes
+    const [currGroup, task] = board?.groups ? findTaskAndGroup(board.groups, taskId) : [null, null]
     const loggedInUserId = userService.getLoggedinUser()?._id
-
-    useEffect(() => {
-        if (!board?.groups) return
-        const [foundGroup, foundTask] = findTaskAndGroup(board.groups, taskId)
-        setTask(foundTask)
-        setCurrGroup(foundGroup)
-    }, [board, taskId])
 
     useEffect(() => {
         function handleEscape(ev) {
@@ -58,19 +52,15 @@ export function TaskDetails() {
         if (ev.target === ev.currentTarget) closeTask()
     }
 
-    // Saves `changes` (a partial task). Only fields that differ from the task
-    // this user was looking at are sent, so a stale copy here can't overwrite
-    // another member's edit to a different field.
+    // Saves `changes` (a partial task). Only those fields are sent, so this
+    // can't overwrite another member's edit to a different field.
+    // updateTask compares them with the task as it is in the store right now:
+    // pickers hold on to the task from when they opened, so comparing with
+    // that copy would drop an undo (e.g. a label checked, then unchecked).
     // Resolves to true once saved; shows `errorMsg` and resolves to false on failure.
     async function saveChanges(changes, errorMsg, successMsg) {
-        const updatedTask = { ...task, ...changes }
-        const changedFields = { id: task.id }
-        for (const key of Object.keys(changes)) {
-            if (JSON.stringify(updatedTask[key]) !== JSON.stringify(task[key])) changedFields[key] = updatedTask[key]
-        }
         try {
-            await updateTask(board._id, currGroup.id, changedFields)
-            setTask(updatedTask)
+            await updateTask(board._id, currGroup.id, { ...changes, id: task.id })
             if (successMsg) showSuccessMsg(successMsg)
             return true
         } catch (err) {

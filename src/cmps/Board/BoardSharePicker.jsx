@@ -1,19 +1,20 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSelector } from 'react-redux'
 import { useNavigate } from 'react-router'
 
 import { userService } from '../../services/user'
-import { debounce } from '../../services/util.service'
 import { showErrorMsg, showSuccessMsg } from '../../services/event-bus.service'
 import { addBoardMember, removeBoardMember } from '../../store/actions/board.actions'
 import { Popover } from '../Popover'
 
 const MIN_SEARCH_LENGTH = 2 // the server refuses shorter searches
+const SEARCH_DELAY = 300 // ms of no typing before searching
 
 // Opened from the board header's "Share" button.
 // The owner searches for people to add and can remove members;
 // any other member sees who is on the board and can leave it.
-export function BoardSharePicker({ board, anchorEl, isOpen, onClose }) {
+// Rendered only while open, so closing it clears the search.
+export function BoardSharePicker({ board, anchorEl, onClose }) {
     const loggedinUser = useSelector(storeState => storeState.userModule.user)
     const navigate = useNavigate()
     const [txt, setTxt] = useState('')
@@ -22,6 +23,7 @@ export function BoardSharePicker({ board, anchorEl, isOpen, onClose }) {
     const [pendingIds, setPendingIds] = useState([])
     // The query the results should match: older, slower responses are dropped
     const latestQueryRef = useRef('')
+    const searchTimerRef = useRef(null)
 
     const ownerId = String(board.owner?._id)
     const myId = String(loggedinUser?._id)
@@ -29,7 +31,7 @@ export function BoardSharePicker({ board, anchorEl, isOpen, onClose }) {
     const members = board.members || []
     const memberIds = new Set(members.map(m => String(m._id)))
 
-    const search = useMemo(() => debounce(async searchTxt => {
+    async function search(searchTxt) {
         if (searchTxt !== latestQueryRef.current) return
         let users = []
         try {
@@ -40,27 +42,24 @@ export function BoardSharePicker({ board, anchorEl, isOpen, onClose }) {
         if (searchTxt !== latestQueryRef.current) return
         setResults(users)
         setIsSearching(false)
-    }, 300), [])
+    }
 
-    useEffect(() => {
-        if (!isOpen) {
-            latestQueryRef.current = ''
-            setTxt('')
-            setResults([])
-        }
-    }, [isOpen])
+    // Don't run a pending search after the picker closes
+    useEffect(() => () => clearTimeout(searchTimerRef.current), [])
 
     function onChangeTxt(ev) {
         const value = ev.target.value
         setTxt(value)
         latestQueryRef.current = value.trim()
         if (value.trim().length < MIN_SEARCH_LENGTH) {
+            clearTimeout(searchTimerRef.current)
             setResults([])
             setIsSearching(false)
             return
         }
         setIsSearching(true)
-        search(value.trim())
+        clearTimeout(searchTimerRef.current)
+        searchTimerRef.current = setTimeout(() => search(value.trim()), SEARCH_DELAY)
     }
 
     async function withPending(userId, fn) {
@@ -111,7 +110,7 @@ export function BoardSharePicker({ board, anchorEl, isOpen, onClose }) {
     const showNoResults = !isSearching && txt.trim().length >= MIN_SEARCH_LENGTH && !searchResults.length
 
     return (
-        <Popover anchorEl={anchorEl} isOpen={isOpen} onClose={onClose} className="board-share-picker">
+        <Popover anchorEl={anchorEl} isOpen onClose={onClose} className="board-share-picker">
             <header>
                 <h2>Share board</h2>
                 <button className="close-btn" onClick={onClose} aria-label="Close">×</button>

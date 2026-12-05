@@ -1,13 +1,16 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { svgService } from '../../../services/svg.service'
 
 export function MemberPicker({ initialTask, onMemberUpdate, boardMembers }) {
     const [searchTerm, setSearchTerm] = useState('')
     const [currentMemberIds, setCurrentMemberIds] = useState(initialTask?.memberIds || [])
 
-    useEffect(() => {
+    // Pick up members changed elsewhere
+    const [prevMemberIds, setPrevMemberIds] = useState(initialTask?.memberIds)
+    if (initialTask?.memberIds !== prevMemberIds) {
+        setPrevMemberIds(initialTask?.memberIds)
         setCurrentMemberIds(initialTask?.memberIds || [])
-    }, [initialTask?.memberIds])
+    }
 
     function getFilteredMembers(members) {
         return members.filter(member =>

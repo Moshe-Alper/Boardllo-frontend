@@ -1,4 +1,4 @@
-import { Fragment, useState, useEffect, useRef } from 'react'
+import { Fragment, useState, useEffect } from 'react'
 import { useSelector } from 'react-redux'
 import { Layout, Pencil, Plus, Trash2, Users, Star } from 'lucide-react'
 import { Link } from 'react-router'
@@ -23,12 +23,19 @@ export function BoardIndex() {
     : []
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
   const [editingBoard, setEditingBoard] = useState(null)
-  const createButtonRef = useRef(null)
+  // Where the create-board popup opens: measured from the button when clicked
+  const [createModalPos, setCreateModalPos] = useState(null)
 
   useEffect(function() {
     loadBoards(filterBy)
     loadBoardsToSidebar()
   }, [filterBy])
+
+  function openCreateModal(ev) {
+    const rect = ev.currentTarget.getBoundingClientRect()
+    setCreateModalPos({ top: rect.bottom + 4, left: rect.left })
+    setIsCreateModalOpen(true)
+  }
 
   async function onRemoveBoard(boardId) {
     try {
@@ -210,8 +217,7 @@ export function BoardIndex() {
             })}
 
             <button
-              ref={createButtonRef}
-              onClick={function() { setIsCreateModalOpen(true) }}
+              onClick={openCreateModal}
               className='create-board-tile'
             >
               <Plus size={24} />
@@ -224,10 +230,7 @@ export function BoardIndex() {
           <BoardCreateModal
             isOpen={isCreateModalOpen}
             onClose={function() { setIsCreateModalOpen(false) }}
-            position={{
-              top: createButtonRef.current?.getBoundingClientRect().bottom + 4,
-              left: createButtonRef.current?.getBoundingClientRect().left,
-            }}
+            position={createModalPos}
           />
         )}
 
