@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { useSelector } from 'react-redux'
 import { onTogglePicker } from '../../store/actions/app.actions'
 import { svgService } from '../../services/svg.service'
+import { findTask } from '../../services/board/board-ops'
 
 export function DynamicPicker() {
     const pickerData = useSelector((storeState) => storeState.appModule.pickerData)
+    const board = useSelector((storeState) => storeState.boardModule.board)
     const [position, setPosition] = useState({ top: 0, left: 0 })
 
     useEffect(() => {
@@ -78,8 +80,22 @@ export function DynamicPicker() {
                 </button>
             </header>
             <section className="picker-content" onClick={(ev) => ev.stopPropagation()}>
-                {Cmp && <Cmp {...pickerData.props} />}
+                {Cmp && <Cmp {...getLiveProps(pickerData.props, board)} />}
             </section>
         </div>
     )
+}
+
+// Picker props are saved when the picker opens. Swap in the task, board and
+// members as they are now, so an open picker shows other members' changes.
+function getLiveProps(props, board) {
+    const liveTask = props?.initialTask && findTask(board, props.initialTask.id)?.task
+    if (!liveTask) return props
+    return {
+        ...props,
+        initialTask: liveTask,
+        board,
+        boardMembers: board.members || [],
+        taskMembers: liveTask.memberIds || [],
+    }
 }
