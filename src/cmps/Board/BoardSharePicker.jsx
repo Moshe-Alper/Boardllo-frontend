@@ -101,7 +101,7 @@ export function BoardSharePicker({ board, anchorEl, isOpen, onClose }) {
                 } else {
                     showSuccessMsg(`${member.fullname} was removed from the board`)
                 }
-            } catch (err) {
+            } catch {
                 showErrorMsg(isSelf ? 'Cannot leave the board' : 'Cannot remove member')
             }
         })

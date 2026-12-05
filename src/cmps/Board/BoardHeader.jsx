@@ -36,7 +36,7 @@ export function BoardHeader({ board, isSidebarOpen }) {
     try {
       if (trimmedTitle !== board.title) await patchBoard(board._id, { title: trimmedTitle })
       setIsEditingTitle(false)
-    } catch (error) {
+    } catch {
       setTitle(board?.title || '')
       setIsEditingTitle(false)
     }

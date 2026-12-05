@@ -18,7 +18,7 @@ const initialState = {
 }
 
 export function userReducer(state = initialState, action) {
-  var newState = state;
+  let newState;
   switch (action.type) {
     case INCREMENT:
       newState = { ...state, count: state.count + 1 };

@@ -34,7 +34,7 @@ export function BoardIndex() {
     try {
       await removeBoard(boardId)
       showSuccessMsg('Board removed')
-    } catch (err) {
+    } catch {
       showErrorMsg('Cannot remove board')
     }
   }
@@ -46,7 +46,7 @@ export function BoardIndex() {
       if (board) {
         await patchBoard(boardId, { isStarred: !board.isStarred })
       }
-    } catch (err) {
+    } catch {
       showErrorMsg('Cannot update board')
     }
   }

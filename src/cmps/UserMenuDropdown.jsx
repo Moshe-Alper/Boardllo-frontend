@@ -29,7 +29,7 @@ const UserMenuDropdown = ({ user, onNavigate }) => {
       await logout()
       navigate('/')
       showSuccessMsg(`Bye now`)
-    } catch (err) {
+    } catch {
       showErrorMsg('Cannot logout')
     }
   }

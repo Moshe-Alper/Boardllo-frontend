@@ -117,7 +117,7 @@ export function TaskDetails() {
             await loadBoard(board._id)
             showSuccessMsg('Task deleted successfully')
             closeTask()
-        } catch (err) {
+        } catch {
             showErrorMsg('Failed to delete task')
         }
     }
@@ -126,7 +126,7 @@ export function TaskDetails() {
         try {
             await navigator.clipboard.writeText(window.location.href)
             showSuccessMsg('Link to this card copied')
-        } catch (err) {
+        } catch {
             showErrorMsg('Could not copy the link')
         }
     }
