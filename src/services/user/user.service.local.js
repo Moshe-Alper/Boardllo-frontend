@@ -13,6 +13,8 @@ export const userService = {
   remove,
   update,
   getLoggedinUser,
+  getMe,
+  clearLocalUser,
   updateUserImg,
   updateUserName,
   handleGuestAccess,
@@ -69,6 +71,15 @@ async function signup(userCred) {
 }
 
 async function logout() {
+  sessionStorage.removeItem(STORAGE_KEY_LOGGEDIN_USER)
+}
+
+// No server in local mode: the cached user is the whole session
+async function getMe() {
+  return getLoggedinUser()
+}
+
+function clearLocalUser() {
   sessionStorage.removeItem(STORAGE_KEY_LOGGEDIN_USER)
 }
 

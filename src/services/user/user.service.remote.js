@@ -12,6 +12,8 @@ export const userService = {
     remove,
     update,
     getLoggedinUser,
+    getMe,
+    clearLocalUser,
     updateUserImg,
     updateUserName
 }
@@ -68,6 +70,25 @@ async function logout() {
     } catch (err) {
         console.error('Failed to logout:', err)
     }
+}
+
+// Asks the server who the login cookie belongs to, and caches that user.
+// Resolves to null when there's no valid login (e.g. a new tab after it expired).
+async function getMe() {
+    try {
+        const user = await httpService.get('auth/me')
+        return _saveLocalUser(user)
+    } catch (err) {
+        if (err.response?.status === 401) {
+            clearLocalUser()
+            return null
+        }
+        throw err
+    }
+}
+
+function clearLocalUser() {
+    sessionStorage.removeItem(STORAGE_KEY_LOGGEDIN_USER)
 }
 
 function getLoggedinUser() {

@@ -11,6 +11,10 @@ console.log('BASE_URL:', BASE_URL)
 // doesn't echo a change back to the tab that made it.
 let getSocketId = () => null
 
+// Set by the app (RootCmp). Called when a request answers 401 - the login
+// expired or was removed - so the app can drop the user and show the login page.
+let onUnauthorized = () => {}
+
 export const httpService = {
     get(endpoint, data) {
         return ajax(endpoint, 'GET', data)
@@ -30,6 +34,9 @@ export const httpService = {
     setSocketIdProvider(fn) {
         getSocketId = fn
     },
+    setUnauthorizedHandler(fn) {
+        onUnauthorized = fn
+    },
 }
 
 async function ajax(endpoint, method = 'GET', data = null) {
@@ -46,9 +53,10 @@ async function ajax(endpoint, method = 'GET', data = null) {
     } catch (err) {
         console.log(`Had Issues ${method}ing to the backend, endpoint: ${endpoint}, with data: `, data)
         console.dir(err)
-        if (err.response && err.response.status === 401) {
-            sessionStorage.clear()
-            window.location.assign('/')
+        // auth/ endpoints answer 401 as part of their normal flow (wrong password,
+        // no session yet on GET auth/me) - their callers handle it themselves
+        if (err.response?.status === 401 && !endpoint.startsWith('auth/')) {
+            onUnauthorized()
         }
         throw err
     }

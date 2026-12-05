@@ -29,8 +29,8 @@ export function LoginForm() {
 
   function handleSubmit(ev) {
     ev.preventDefault()
+    // handleLogin goes to /board once the login succeeds, and stays here if it fails
     handleLogin(credentials)
-    navigate("/")
   }
 
   return (
