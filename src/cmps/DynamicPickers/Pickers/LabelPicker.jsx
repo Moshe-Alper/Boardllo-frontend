@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { svgService } from '../../../services/svg.service'
 import { boardService } from '../../../services/board'
 
@@ -8,9 +8,12 @@ export function LabelPicker({ initialTask, onLabelUpdate }) {
     const [labels] = useState([...boardService.getDefaultLabels()])
     const [selectedLabels, setSelectedLabels] = useState(initialTask.labelIds || [])
 
-    useEffect(() => {
+    // Pick up labels changed elsewhere
+    const [prevLabelIds, setPrevLabelIds] = useState(initialTask.labelIds)
+    if (initialTask.labelIds !== prevLabelIds) {
+        setPrevLabelIds(initialTask.labelIds)
         setSelectedLabels(initialTask.labelIds || [])
-    }, [initialTask.labelIds])
+    }
 
     function handleLabelToggle(labelId) {
         const newSelectedLabels = selectedLabels.includes(labelId)

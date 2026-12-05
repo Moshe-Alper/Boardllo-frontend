@@ -28,8 +28,8 @@ export default [
       'react/prop-types': 'off',
       // Allow `const { tasks, ...rest } = obj` to omit a field
       'no-unused-vars': ['error', { ignoreRestSiblings: true }],
-      'react-hooks/rules-of-hooks': 'error',
-      'react-hooks/exhaustive-deps': 'warn',
+      // Includes the React Compiler rules (purity, refs, set-state-in-effect...)
+      ...reactHooks.configs.flat.recommended.rules,
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
     },
   },

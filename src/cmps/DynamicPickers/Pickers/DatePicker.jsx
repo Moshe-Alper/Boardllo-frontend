@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import dayjs from 'dayjs'
 
@@ -10,13 +10,16 @@ export function DatePicker({ initialTask, onDateUpdate, onClose }) {
   const [dueTime, setDueTime] = useState('10:26')
   const [reminder, setReminder] = useState('none')
 
-  useEffect(function() {
+  // Pick up a due date changed elsewhere (including the first render)
+  const [prevDueDate, setPrevDueDate] = useState(null)
+  if (initialTask?.dueDate !== prevDueDate) {
+    setPrevDueDate(initialTask?.dueDate)
     if (initialTask?.dueDate) {
       const taskDate = dayjs(initialTask.dueDate)
       setCurrentDate(taskDate)
       setDueTime(taskDate.format('HH:mm'))
     }
-  }, [initialTask?.dueDate])
+  }
 
   function getDaysInMonth(date) {
     const daysInMonth = date.daysInMonth()

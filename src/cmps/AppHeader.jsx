@@ -14,7 +14,8 @@ export function AppHeader() {
   const user = useSelector((storeState) => storeState.userModule.user)
   const [filterBy, setFilterBy] = useState(boardService.getDefaultFilter())
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
-  const createButtonRef = useRef(null)
+  // Where the create-board popup opens: measured from the Create button when clicked
+  const [createModalPos, setCreateModalPos] = useState(null)
   const navigate = useNavigate()
 
   const [isSearch, setIsSearch] = useState(false)
@@ -43,6 +44,13 @@ export function AppHeader() {
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
+
+  function toggleCreateModal(ev) {
+    if (isCreateModalOpen) return setIsCreateModalOpen(false)
+    const rect = ev.currentTarget.getBoundingClientRect()
+    setCreateModalPos({ top: rect.bottom + 4, left: rect.left })
+    setIsCreateModalOpen(true)
+  }
 
   function handleNavigate(path) {
     navigate(path)
@@ -125,9 +133,8 @@ async function handleDefaultLogin() {
             </NavLink>
 
             <button
-              ref={createButtonRef}
               className='create-btn'
-              onClick={() => setIsCreateModalOpen(!isCreateModalOpen)}
+              onClick={toggleCreateModal}
             >
               Create
             </button>
@@ -136,11 +143,7 @@ async function handleDefaultLogin() {
               <BoardCreateModal
                 isOpen={isCreateModalOpen}
                 onClose={() => setIsCreateModalOpen(false)}
-                position={{
-                  top:
-                    createButtonRef.current?.getBoundingClientRect().bottom + 4,
-                  left: createButtonRef.current?.getBoundingClientRect().left,
-                }}
+                position={createModalPos}
               />
             )}
 
