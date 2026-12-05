@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 
 import { socketService, SOCKET_EVENT_BOARD_MEMBERSHIP } from '../services/socket.service'
 import { showErrorMsg, showSuccessMsg } from '../services/event-bus.service'

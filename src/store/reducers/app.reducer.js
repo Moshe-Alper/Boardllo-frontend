@@ -13,13 +13,11 @@ export function appReducer(state = initialState, action = {}) {
 				...state,
 				modalData: action.modalData
 			}
-			break
 		case SET_PICKER_DATA:
 			return {
 				...state,
 				pickerData: action.pickerData
 			}
-			break
 		default:
 			return state
 	}

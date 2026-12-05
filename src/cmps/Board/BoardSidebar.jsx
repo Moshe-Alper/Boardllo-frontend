@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { ChevronLeft, ChevronRight, LayoutDashboard, Star } from 'lucide-react'
 
 // Workspace sidebar on the left of the board. '[' toggles it.
@@ -27,7 +27,7 @@ export function BoardSidebar({ isOpen, toggleDrawer, boards = [] }) {
 
             <aside className={`sidebar-panel ${isOpen ? 'open' : ''}`} aria-hidden={!isOpen}>
                 <header className="sidebar-header">
-                    <h3>Bordello Workspace</h3>
+                    <h3>Boardllo Workspace</h3>
                     <button className="sidebar-close-btn" onClick={toggleDrawer} title="Close sidebar ( [ )">
                         <ChevronLeft size={20} />
                     </button>

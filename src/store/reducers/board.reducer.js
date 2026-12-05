@@ -33,7 +33,7 @@ export function boardReducer(state = initialState, action) {
     case CLEAR_BOARD:
       newState = { ...state, board: null }
       break
-    case REMOVE_BOARD:
+    case REMOVE_BOARD: {
       const removedBoard = state.boards.find(
         (board) => board._id === action.boardId
       )
@@ -43,6 +43,7 @@ export function boardReducer(state = initialState, action) {
         lastBoard: removedBoard,
       }
       break
+    }
     case SET_FILTER_BY:
       newState = { ...state, filterBy: action.filterBy }
       break

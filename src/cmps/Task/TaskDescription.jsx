@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 const TOOLBAR_BUTTONS = [
   { label: 'Aa', title: 'Text style', className: 'text-style' },
@@ -18,11 +18,14 @@ export function TaskDescription({ initialDescription = '', onDescriptionUpdate }
 
   // Pick up changes made elsewhere (e.g. another member, via the socket)
   // unless this user is in the middle of editing
-  useEffect(() => {
-    if (isEditing) return
-    setDescription(initialDescription)
-    setTempDescription(initialDescription)
-  }, [initialDescription])
+  const [prevInitialDescription, setPrevInitialDescription] = useState(initialDescription)
+  if (initialDescription !== prevInitialDescription) {
+    setPrevInitialDescription(initialDescription)
+    if (!isEditing) {
+      setDescription(initialDescription)
+      setTempDescription(initialDescription)
+    }
+  }
 
   function handleSave() {
     onDescriptionUpdate(tempDescription)

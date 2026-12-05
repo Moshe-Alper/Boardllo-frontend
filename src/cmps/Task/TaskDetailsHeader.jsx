@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { svgService } from '../../services/svg.service'
 
 // Title (click to edit), the list the task is in, and the close button
@@ -6,9 +6,12 @@ export function TaskDetailsHeader({ title, groupTitle, isWatching, onTitleSave, 
     const [isEditing, setIsEditing] = useState(false)
     const [editedTitle, setEditedTitle] = useState(title)
 
-    useEffect(() => {
+    // Pick up a title changed elsewhere, unless this user is editing it
+    const [prevTitle, setPrevTitle] = useState(title)
+    if (title !== prevTitle) {
+        setPrevTitle(title)
         if (!isEditing) setEditedTitle(title)
-    }, [title])
+    }
 
     async function handleSave() {
         const isSaved = await onTitleSave(editedTitle)

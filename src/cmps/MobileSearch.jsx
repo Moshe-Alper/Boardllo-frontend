@@ -1,5 +1,5 @@
 import { useSelector } from 'react-redux'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { svgService } from '../services/svg.service'
 
 export function MobileSearch() {
@@ -10,7 +10,7 @@ export function MobileSearch() {
     <section className='mobile-search-container'>
       <div className='mobile-search'>
         <header className='mobile-search-header'>
-          <h>Search</h>
+          <h1>Search</h1>
         </header>
 
         <div className='search-input-container'>

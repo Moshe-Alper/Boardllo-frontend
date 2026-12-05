@@ -15,7 +15,8 @@ export const userService = {
     getMe,
     clearLocalUser,
     updateUserImg,
-    updateUserName
+    updateUserName,
+    updateUserBio,
 }
 
 function getUsers() {
@@ -128,4 +129,11 @@ async function updateUserName(userCred) {
         console.error('Failed to update username:', err)
         throw err
     }
+}
+
+// Resolves to the full saved user: the session copy keeps only a few fields, not the bio
+async function updateUserBio(userId, bio) {
+    const user = await httpService.put(`user/${userId}/bio`, { bio })
+    _saveLocalUser(user)
+    return user
 }

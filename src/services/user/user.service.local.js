@@ -17,6 +17,7 @@ export const userService = {
   clearLocalUser,
   updateUserImg,
   updateUserName,
+  updateUserBio,
   handleGuestAccess,
 }
 
@@ -108,21 +109,12 @@ async function updateUserName(userCred) {
   return _saveLocalUser(updatedUser)
 }
 
-// To quickly create an admin user, uncomment the next line
-// _createAdmin()
-async function _createAdmin(userCred) {
-  const user = {
-    username: 'admin',
-    password: 'admin',
-    fullname: 'Mustafa Adminsky',
-    imgUrl: '',
-    isAdmin: true
-  }
-
-  const newUser = await storageService.post('user', userCred)
-  console.log('newUser: ', newUser)
+async function updateUserBio(userId, bio) {
+  const user = await storageService.get('user', userId)
+  const updatedUser = await storageService.put('user', { ...user, bio: bio.trim() })
+  _saveLocalUser(updatedUser)
+  return updatedUser
 }
-
 
 export async function handleGuestAccess(user) {
   try {

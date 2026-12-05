@@ -1,11 +1,10 @@
 import Axios from 'axios'
 
-const BASE_URL = process.env.NODE_ENV === 'production'
+const BASE_URL = import.meta.env.PROD
     ? '/api/'
     : '//localhost:3030/api/'
 
 const axios = Axios.create({ withCredentials: true })
-console.log('BASE_URL:', BASE_URL)
 
 // Set by the socket service. Sent as X-Socket-Id so the server
 // doesn't echo a change back to the tab that made it.

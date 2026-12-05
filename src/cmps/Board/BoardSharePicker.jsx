@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSelector } from 'react-redux'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 
 import { userService } from '../../services/user'
 import { debounce } from '../../services/util.service'
@@ -129,7 +129,7 @@ export function BoardSharePicker({ board, anchorEl, isOpen, onClose }) {
                         autoFocus
                     />
                     {isSearching && <p className="share-hint">Searching…</p>}
-                    {showNoResults && <p className="share-hint">No one new matches "{txt.trim()}"</p>}
+                    {showNoResults && <p className="share-hint">No one new matches &quot;{txt.trim()}&quot;</p>}
                     {searchResults.length > 0 && (
                         <ul className="share-list">
                             {searchResults.map(user => (

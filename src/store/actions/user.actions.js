@@ -102,10 +102,22 @@ export async function updateUserName(user) {
   try {
     const updatedUser = await userService.updateUserName(user)
     store.dispatch({ type: "SET_USER", user: updatedUser })
-    store.dispatch({ type: "SET_WATCHED_USER", user: updatedUser }) // Also update the watched user
+    // updatedUser is the trimmed session copy - merge it so the profile keeps fields like bio
+    store.dispatch({ type: "SET_WATCHED_USER", user: { ...user, ...updatedUser } })
     return updatedUser
   } catch (err) {
     console.error("Error updating user", err)
+    throw err
+  }
+}
+
+export async function updateUserBio(userId, bio) {
+  try {
+    const updatedUser = await userService.updateUserBio(userId, bio)
+    store.dispatch({ type: "SET_WATCHED_USER", user: updatedUser })
+    return updatedUser
+  } catch (err) {
+    console.error("Error updating bio", err)
     throw err
   }
 }

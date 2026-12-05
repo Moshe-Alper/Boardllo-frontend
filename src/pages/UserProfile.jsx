@@ -1,23 +1,15 @@
 import { useEffect, useState } from 'react'
 import { useSelector } from 'react-redux'
-import { useParams } from 'react-router-dom'
+import { useParams } from 'react-router'
 
-import { loadUser, updateUserName } from '../store/actions/user.actions'
-import { store } from '../store/store'
-import { showSuccessMsg } from '../services/event-bus.service'
-import {
-  socketService,
-  SOCKET_EVENT_USER_UPDATED,
-  SOCKET_EMIT_USER_WATCH
-} from '../services/socket.service'
+import { loadUser, updateUserName, updateUserBio } from '../store/actions/user.actions'
+import { showErrorMsg } from '../services/event-bus.service'
 import { ImgUploader } from '../cmps/ImgUploader'
 import { Loader } from '../cmps/Loader'
-// import { Loader } from '../assets/svgs/dog.svg'
 
 export function UserProfile() {
   const params = useParams()
   const user = useSelector((storeState) => storeState.userModule.watchedUser)
-  const loggedInUser = useSelector((storeState) => storeState.userModule.user)
 
   const [bio, setBio] = useState('')
   const [username, setUsername] = useState('')
@@ -25,22 +17,12 @@ export function UserProfile() {
 
   useEffect(() => {
     loadUser(params.id)
-
-    socketService.emit(SOCKET_EMIT_USER_WATCH, params.id)
-    socketService.on(SOCKET_EVENT_USER_UPDATED, onUserUpdate)
-
-    return () => {
-      socketService.off(SOCKET_EVENT_USER_UPDATED, onUserUpdate)
-    }
   }, [params.id])
 
-  function onUserUpdate(updatedUser) {
-    showSuccessMsg(`This user ${updatedUser.fullname} just got updated from socket`)
-    store.dispatch({ type: 'SET_WATCHED_USER', user: updatedUser })
-
-    if (updatedUser._id === loggedInUser._id) {
-      store.dispatch({ type: 'SET_USER', user: updatedUser })
-    }
+  function startEditing() {
+    setUsername(user.fullname)
+    setBio(user.bio || '')
+    setIsEditing(true)
   }
 
   async function handleSubmit(ev) {
@@ -49,9 +31,13 @@ export function UserProfile() {
       if (username !== user.fullname) {
         await updateUserName({ ...user, fullname: username })
       }
+      if (bio.trim() !== (user.bio || '')) {
+        await updateUserBio(user._id, bio)
+      }
       setIsEditing(false)
     } catch (error) {
-      console.error('Failed to update username:', error)
+      console.error('Failed to update profile:', error)
+      showErrorMsg('Could not save your profile')
     }
   }
 
@@ -76,11 +62,6 @@ export function UserProfile() {
             </div>
           </div>
 
-          <img
-            className='dog-svg'
-            src='https://bordello.com/assets/eff3d701a9c3a71105ea.svg'
-            alt=''
-          />
           <h1>Manage your personal information</h1>
         </section>
 
@@ -88,7 +69,7 @@ export function UserProfile() {
           <div className='info-header'>
             <h2>About</h2>
             {!isEditing && (
-              <button className='edit-button' onClick={() => setIsEditing(true)}>
+              <button className='edit-button' onClick={startEditing}>
                 Edit
               </button>
             )}
@@ -117,6 +98,7 @@ export function UserProfile() {
                     value={bio}
                     onChange={(e) => setBio(e.target.value)}
                     placeholder='Write a bio...'
+                    maxLength={500}
                   />
                   <span className='public-badge'>Always public</span>
                 </div>
@@ -135,11 +117,11 @@ export function UserProfile() {
             <div className='view-mode'>
               <div className='info-field'>
                 <label>Username</label>
-                <p>{username}</p>
+                <p>{user.fullname}</p>
               </div>
               <div className='info-field'>
                 <label>Bio</label>
-                <p>{bio || 'No bio provided'}</p>
+                <p>{user.bio || 'No bio provided'}</p>
               </div>
             </div>
           )}

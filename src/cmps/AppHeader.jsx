@@ -1,5 +1,4 @@
-import { Link, NavLink } from 'react-router-dom'
-import { useNavigate } from 'react-router'
+import { Link, NavLink, useNavigate } from 'react-router'
 import { useSelector } from 'react-redux'
 import { svgService } from '../services/svg.service.js'
 import UserMenuDropdown from '../cmps/UserMenuDropdown.jsx'
@@ -189,7 +188,7 @@ async function handleDefaultLogin() {
                             onMouseDown={() => handleBoardClick(board._id)}
                           >
                             {board.title}
-                            <h2>Bordello Workspace</h2>
+                            <h2>Boardllo Workspace</h2>
                           </div>
                         ))}
                     </ul>

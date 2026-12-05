@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { svgService } from '../../../services/svg.service'
 
 export function MemberPicker({ initialTask, onMemberUpdate, boardMembers }) {

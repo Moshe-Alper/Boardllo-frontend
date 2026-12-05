@@ -1,5 +1,3 @@
-/* eslint-disable react/prop-types */
-
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import { addBoard, patchBoard } from '../../store/actions/board.actions.js';
