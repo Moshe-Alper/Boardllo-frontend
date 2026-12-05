@@ -17,7 +17,7 @@ export function TaskQuickActions({ task, boardId, onClose }) {
                 ...found.task,
                 style: { ...found.task.style, coverColor },
             })
-        } catch (err) {
+        } catch {
             showErrorMsg('Failed to update cover')
         }
     }

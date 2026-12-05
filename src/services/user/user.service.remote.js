@@ -48,7 +48,7 @@ async function login(userCred) {
         const user = await httpService.post('auth/login', userCred)
         if (user) return _saveLocalUser(user)
     } catch (err) {
-        throw new Error('Invalid username or password')
+        throw new Error('Invalid username or password', { cause: err })
     }
 }
 
@@ -58,8 +58,8 @@ async function signup(userCred) {
         const user = await httpService.post('auth/signup', userCred)
         return _saveLocalUser(user)
     } catch (err) {
-        if (err.response?.status === 409) throw new Error('Username already taken')
-        if (err.response?.status === 400) throw new Error('Invalid signup details')
+        if (err.response?.status === 409) throw new Error('Username already taken', { cause: err })
+        if (err.response?.status === 400) throw new Error('Invalid signup details', { cause: err })
         throw err
     }
 }
