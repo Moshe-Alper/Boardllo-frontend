@@ -1,5 +1,3 @@
-/* eslint-disable react/prop-types */
-
 import { Pencil, Trash2 } from 'lucide-react';
 import { userService } from '../../services/user';
 import { BoardPreview } from './BoardPreview';

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSelector } from 'react-redux'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router'
 import { boardService } from '../../services/board'
 import { showErrorMsg, showSuccessMsg } from '../../services/event-bus.service'
 import { updateTask, removeTask, loadBoard } from '../../store/actions/board.actions'
@@ -44,11 +44,11 @@ export function TaskDetails() {
 
     useEffect(() => {
         function handleEscape(ev) {
-            if (ev.key === 'Escape') closeTask()
+            if (ev.key === 'Escape') navigate(`/board/${boardId}`)
         }
         document.addEventListener('keydown', handleEscape)
         return () => document.removeEventListener('keydown', handleEscape)
-    }, [boardId])
+    }, [boardId, navigate])
 
     function closeTask() {
         navigate(`/board/${boardId}`)

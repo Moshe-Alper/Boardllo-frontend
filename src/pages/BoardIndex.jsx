@@ -1,8 +1,7 @@
-/* eslint-disable react/prop-types */
 import { Fragment, useState, useEffect, useRef } from 'react'
 import { useSelector } from 'react-redux'
 import { Layout, Pencil, Plus, Trash2, Users, Star } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 
 import {
   loadBoards,
@@ -17,7 +16,7 @@ import { Loader } from '../cmps/Loader.jsx'
 import { BoardCreateModal } from '../cmps/Board/BoardCreateModal.jsx'
 
 export function BoardIndex() {
-  const [filterBy, setFilterBy] = useState(boardService.getDefaultFilter())
+  const [filterBy] = useState(boardService.getDefaultFilter())
   const boards = useSelector((storeState) => storeState.boardModule.boards)
   const workspaceBoards = Array.isArray(boards)
     ? boards.filter((board) => !board.isGuest)

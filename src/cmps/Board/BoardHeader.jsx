@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { svgService } from '../../services/svg.service'
 import { patchBoard } from '../../store/actions/board.actions'
 import { showErrorMsg } from '../../services/event-bus.service'

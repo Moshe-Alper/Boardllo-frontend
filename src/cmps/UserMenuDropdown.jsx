@@ -1,4 +1,3 @@
-/* eslint-disable react/prop-types */
 import { useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router'
 import { logout } from '../store/actions/user.actions'

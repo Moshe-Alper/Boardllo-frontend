@@ -13,7 +13,7 @@ export const useForm = (initialState) => {
                 break
             case 'checkbox':
                 value = checked
-
+                break
             default: break
         }
         setFields((prevFields) => ({ ...prevFields, [field]: value }))

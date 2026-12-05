@@ -1,13 +1,12 @@
-import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd"
+import { Droppable, Draggable } from "react-beautiful-dnd"
 import { svgService } from "../services/svg.service"
-import { forwardRef } from 'react'
 
 
 
 export function MemberDraggable({ member, index }) {
     return (
         <Draggable draggableId={member._id} index={index}>
-            {(provided, snapshot) => (
+            {(provided) => (
                 <div
                     ref={provided.innerRef}
                     {...provided.draggableProps}
@@ -36,7 +35,7 @@ export function MemberDraggable({ member, index }) {
     )
 }
 
-export function GroupDragDropContainer({ items = [], onDragEnd, children }) {
+export function GroupDragDropContainer({ items = [], children }) {
     return (
             <Droppable droppableId="board" type="group" direction="horizontal">
                 {(provided) => (

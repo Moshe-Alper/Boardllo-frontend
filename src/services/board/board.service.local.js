@@ -30,8 +30,6 @@ export const boardService = {
   removeMember,
 }
 
-window.cs = boardService
-
 async function query(filterBy = { txt: '', price: 0 }) {
   var boards = await storageService.query(STORAGE_KEY)
   const { txt, sortField, sortDir } = filterBy

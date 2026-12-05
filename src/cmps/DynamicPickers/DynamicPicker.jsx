@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSelector } from 'react-redux'
 import { onTogglePicker } from '../../store/actions/app.actions'
 import { svgService } from '../../services/svg.service'
@@ -7,14 +7,12 @@ export function DynamicPicker() {
     const pickerData = useSelector((storeState) => storeState.appModule.pickerData)
     const [position, setPosition] = useState({ top: 0, left: 0 })
 
-    function handleClickOutside(event) {
-        if (!event.target.closest('.dynamic-picker')) {
-            onClosePicker()
-        }
-    }
-
     useEffect(() => {
         if (!pickerData?.triggerEl) return
+
+        function handleClickOutside(event) {
+            if (!event.target.closest('.dynamic-picker')) onTogglePicker()
+        }
 
         function updatePosition() {
             const rect = pickerData.triggerEl.getBoundingClientRect()

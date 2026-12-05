@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { useSelector } from 'react-redux'
 import { socketService } from '../../services/socket.service'
 import { addTaskComment, updateTaskComment, removeTaskComment } from '../../store/actions/board.actions'

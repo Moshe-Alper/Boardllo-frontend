@@ -1,4 +1,3 @@
-/* eslint-disable react/prop-types */
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { signup } from '../store/actions/user.actions.js'
