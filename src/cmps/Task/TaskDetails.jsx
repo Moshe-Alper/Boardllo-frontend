@@ -6,6 +6,8 @@ import { showErrorMsg, showSuccessMsg } from '../../services/event-bus.service'
 import { updateTask, removeTask, loadBoard } from '../../store/actions/board.actions'
 import { onTogglePicker } from '../../store/actions/app.actions'
 import { userService } from '../../services/user'
+import { findTask } from '../../services/board/board-ops'
+import { store } from '../../store/store'
 import { Loader } from '../Loader'
 import { TaskDetailsHeader } from './TaskDetailsHeader'
 import { TaskDetailsMetadata } from './TaskDetailsMetadata'
@@ -52,15 +54,21 @@ export function TaskDetails() {
         if (ev.target === ev.currentTarget) closeTask()
     }
 
-    // Saves `changes` (a partial task). Only those fields are sent, so this
-    // can't overwrite another member's edit to a different field.
-    // updateTask compares them with the task as it is in the store right now:
-    // pickers hold on to the task from when they opened, so comparing with
-    // that copy would drop an undo (e.g. a label checked, then unchecked).
+    // Saves `changes` (a partial task, or a function of the current task that
+    // returns one). Only those fields are sent, so this can't overwrite another
+    // member's edit to a different field.
+    // Picker callbacks run long after this render, so the task and its list are
+    // looked up in the store at save time: the task may have changed or moved since.
     // Resolves to true once saved; shows `errorMsg` and resolves to false on failure.
     async function saveChanges(changes, errorMsg, successMsg) {
+        const found = findTask(store.getState().boardModule.board, task.id)
+        if (!found) {
+            showErrorMsg(errorMsg)
+            return false
+        }
+        if (typeof changes === 'function') changes = changes(found.task)
         try {
-            await updateTask(board._id, currGroup.id, { ...changes, id: task.id })
+            await updateTask(board._id, found.group.id, { ...changes, id: task.id })
             if (successMsg) showSuccessMsg(successMsg)
             return true
         } catch (err) {
@@ -144,7 +152,7 @@ export function TaskDetails() {
                 onMemberUpdate: memberIds => saveChanges({ memberIds }, 'Failed to update members'),
                 boardMembers: board.members || [],
                 taskMembers: task.memberIds || [],
-                onCoverUpdate: coverColor => saveChanges({ style: { ...task.style, coverColor } }, 'Failed to update cover'),
+                onCoverUpdate: coverColor => saveChanges(curr => ({ style: { ...curr.style, coverColor } }), 'Failed to update cover'),
                 onDateUpdate: dueDate => saveChanges({ dueDate }, 'Failed to update due date'),
                 onChecklistUpdate: handleChecklistsUpdate,
             },
