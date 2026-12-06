@@ -65,6 +65,29 @@ function getDefaultLabels() {
   ];
 }
 
+// The board's own labels. Boards that never edited their labels have none saved, so they get the defaults.
+// (An empty array means every label was deleted, so it stays empty.)
+function getBoardLabels(board) {
+  return board?.labels ?? getDefaultLabels();
+}
+
+// Background choices for the board menu. Stored in board.style.background as a CSS background value.
+function getBoardBackgrounds() {
+  return {
+    colors: ['#0079bf', '#d29034', '#519839', '#b04632', '#89609e', '#cd5a91', '#4bbf6b', '#00aecc', '#838c91', '#172b4d'],
+    gradients: [
+      'linear-gradient(135deg, #0c66e4 0%, #37b4c3 100%)',
+      'linear-gradient(135deg, #09326c 0%, #0c66e4 100%)',
+      'linear-gradient(135deg, #6f5dc6 0%, #e774bb 100%)',
+      'linear-gradient(135deg, #e34935 0%, #faa53d 100%)',
+      'linear-gradient(135deg, #1f845a 0%, #4bce97 100%)',
+      'linear-gradient(135deg, #172b4d 0%, #6f5dc6 100%)',
+      'linear-gradient(135deg, #ae2e24 0%, #e774bb 100%)',
+      'linear-gradient(135deg, #22272b 0%, #596773 100%)',
+    ],
+  };
+}
+
 function getDefaultFilter() {
   return {
     txt: '',
@@ -84,6 +107,8 @@ export const boardService = {
   getEmptyGroup,
   getEmptyTask,
   getDefaultLabels,
+  getBoardLabels,
+  getBoardBackgrounds,
   getDefaultFilter,
   ...service,
 };

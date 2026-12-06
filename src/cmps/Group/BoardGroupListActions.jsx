@@ -1,6 +1,6 @@
 import { Popover } from '../Popover'
 
-export function BoardGroupListActions({ anchorEl, isOpen, onClose, onAddTask }) {
+export function BoardGroupListActions({ anchorEl, isOpen, onClose, onAddTask, onArchive }) {
     return (
         <Popover isOpen={isOpen} anchorEl={anchorEl} onClose={onClose} placement="bottom">
             <div className="list-actions">
@@ -28,7 +28,7 @@ export function BoardGroupListActions({ anchorEl, isOpen, onClose, onAddTask }) 
                     </div>
                     
                     <div className="actions-group">
-                        <button className="action-btn action-btn-danger">
+                        <button className="action-btn action-btn-danger" onClick={() => { onClose(); onArchive() }}>
                             <span>Archive this list</span>
                         </button>
                     </div>

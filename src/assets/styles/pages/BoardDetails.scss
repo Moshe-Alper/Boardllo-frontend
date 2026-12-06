@@ -19,6 +19,35 @@
     box-shadow: $shadow-small;
     overflow-y: hidden;
     padding-bottom: rem(8px);
+
+    // ClosedBoardBanner adds a row above the header
+    &.is-closed {
+      grid-template-rows: auto $board-header-height 1fr;
+    }
+  }
+
+  .closed-board-banner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: rem(12px);
+    padding: rem(8px) rem(16px);
+    background-color: #fff7d6;
+    color: #533f04;
+    font-size: rem(14px);
+
+    button {
+      padding: rem(4px) rem(12px);
+      border-radius: 4px;
+      background-color: #0c66e4;
+      color: #fff;
+      font-size: rem(14px);
+
+      &:hover {
+        background-color: #0055cc;
+      }
+    }
   }
 
   .group-container {
@@ -53,5 +82,72 @@
       gap: $spacing-xs;
       grid-auto-columns: 15rem;
     }
+  }
+}
+// Print (board menu > Print, export, and share): just the board title and its lists,
+// wrapped onto the page instead of one long horizontally-scrolling row
+@media print {
+  .app-header,
+  .board-sidebar,
+  .board-menu,
+  .closed-board-banner,
+  .user-msg,
+  .board-header > :not(h1),
+  .add-group-btn-preview,
+  .add-group-form,
+  .board-group-footer {
+    display: none !important;
+  }
+
+  html,
+  body,
+  #root,
+  .board-layout,
+  .board-layout .board-details,
+  .board-layout .group-container {
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .board-layout {
+    display: block !important;
+    background: none !important;
+
+    .board-details {
+      display: block !important;
+      background: none !important;
+      box-shadow: none !important;
+    }
+
+    .board-header {
+      display: block !important;
+      height: auto !important;
+      padding: 0 0 12px !important;
+      background: none !important;
+
+      h1 {
+        color: #000 !important;
+      }
+    }
+
+    .group-container {
+      display: block !important;
+      padding: 0 !important;
+    }
+  }
+
+  .board-content {
+    flex-wrap: wrap;
+  }
+
+  .board-group {
+    box-shadow: none !important;
+    border: 1px solid #ccc;
+    break-inside: avoid;
+  }
+
+  * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
 }

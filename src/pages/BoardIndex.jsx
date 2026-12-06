@@ -1,6 +1,6 @@
 import { Fragment, useState, useEffect } from 'react'
 import { useSelector } from 'react-redux'
-import { Layout, Pencil, Plus, Trash2, Users, Star } from 'lucide-react'
+import { Layout, Pencil, Plus, Trash2, Users, Star, RotateCcw } from 'lucide-react'
 import { Link } from 'react-router'
 
 import {
@@ -12,15 +12,21 @@ import {
 
 import { showSuccessMsg, showErrorMsg } from '../services/event-bus.service.js'
 import { boardService } from '../services/board'
+import { userService } from '../services/user'
+import { isBoardOwner } from '../services/board/board-permissions'
 import { Loader } from '../cmps/Loader.jsx'
 import { BoardCreateModal } from '../cmps/Board/BoardCreateModal.jsx'
 
 export function BoardIndex() {
   const [filterBy] = useState(boardService.getDefaultFilter())
   const boards = useSelector((storeState) => storeState.boardModule.boards)
-  const workspaceBoards = Array.isArray(boards)
+  const visibleBoards = Array.isArray(boards)
     ? boards.filter((board) => !board.isGuest)
     : []
+  // Boards closed from the board menu are listed in their own section, at the bottom
+  const workspaceBoards = visibleBoards.filter((board) => !board.archivedAt)
+  const closedBoards = visibleBoards.filter((board) => board.archivedAt)
+  const loggedinUser = userService.getLoggedinUser()
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
   const [editingBoard, setEditingBoard] = useState(null)
   // Where the create-board popup opens: measured from the button when clicked
@@ -44,6 +50,20 @@ export function BoardIndex() {
     } catch {
       showErrorMsg('Cannot remove board')
     }
+  }
+
+  async function onReopenBoard(boardId) {
+    try {
+      await patchBoard(boardId, { archivedAt: null })
+      showSuccessMsg('Board reopened')
+    } catch {
+      showErrorMsg('Cannot reopen board')
+    }
+  }
+
+  function onDeleteClosedBoard(board) {
+    if (!confirm(`Delete "${board.title}" forever? This cannot be undone.`)) return
+    onRemoveBoard(board._id)
   }
 
   async function toggleStar(ev, boardId) {
@@ -225,6 +245,36 @@ export function BoardIndex() {
             </button>
           </div>
         </section>
+
+        {closedBoards.length > 0 && (
+          <section className='closed-boards'>
+            <h2>CLOSED BOARDS</h2>
+            <ul>
+              {closedBoards.map(function(board) {
+                const canManage = isBoardOwner(board, loggedinUser)
+                return (
+                  <li key={board._id}>
+                    <Link to={`/board/${board._id}`} className='closed-board-title'>{board.title}</Link>
+                    {canManage ? (
+                      <div className='closed-board-actions'>
+                        <button onClick={function() { onReopenBoard(board._id) }}>
+                          <RotateCcw size={14} />
+                          <span>Reopen</span>
+                        </button>
+                        <button className='danger' onClick={function() { onDeleteClosedBoard(board) }}>
+                          <Trash2 size={14} />
+                          <span>Delete</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <span className='closed-board-note'>Closed by the owner</span>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        )}
 
         {isCreateModalOpen && (
           <BoardCreateModal

@@ -41,6 +41,27 @@
     }
   }
 
+  // Shown on archived cards, and cards in an archived list
+  .archived-banner {
+    display: flex;
+    align-items: center;
+    gap: rem(8px);
+    padding: rem(12px) rem(52px) rem(12px) rem(16px);
+    background-color: #fff7d6;
+    color: #533f04;
+    font-size: rem(14px);
+
+    &:first-child {
+      border-top-left-radius: $border-radius;
+      border-top-right-radius: $border-radius;
+    }
+
+    img {
+      width: rem(16px);
+      height: rem(16px);
+    }
+  }
+
   header.task-header {
     padding: rem(16px) rem(52px) 0 rem(16px);
 
@@ -760,6 +781,24 @@ main.task-main {
         button {
           @include task-content-btn;
         }
+      }
+
+      // "Show details": the card's history (ActivityItem.jsx)
+      .card-activity-list {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-direction: column;
+        gap: rem(12px);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .card-activity-empty {
+        grid-column: 2;
+        margin: 0;
+        color: #626f86;
+        font-size: rem(14px);
       }
 
       .activity-item {

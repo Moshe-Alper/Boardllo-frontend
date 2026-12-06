@@ -7,6 +7,7 @@ import { TaskPreview } from '../Task/TaskPreview'
 import { TaskDragDropContainer } from '../DragDropSystem'
 import { svgService } from '../../services/svg.service'
 import { Loader } from '../Loader'
+import { activeItems } from '../../services/board/board-ops'
 
 export function BoardGroup({ board, group, onUpdateGroup, isDragging }) {
     const [isEditingGroupTitle, setIsEditingGroupTitle] = useState(false)
@@ -62,6 +63,16 @@ export function BoardGroup({ board, group, onUpdateGroup, isDragging }) {
 
     function handleMenuClick(ev) {
         setAnchorEl(ev.target)
+    }
+
+    // The list and its cards stay on the board; board menu > Archived items brings it back
+    async function onArchiveGroup() {
+        try {
+            await updateGroup(board._id, { id: group.id, archivedAt: Date.now() })
+            showSuccessMsg(`List "${group.title}" archived`)
+        } catch {
+            showErrorMsg('Could not archive the list')
+        }
     }
 
     function handleMenuClose() {
@@ -122,15 +133,16 @@ export function BoardGroup({ board, group, onUpdateGroup, isDragging }) {
                 handleMenuClose={handleMenuClose}
                 anchorEl={anchorEl}
                 onAddTask={() => setIsAddingTask(true)}
+                onArchive={onArchiveGroup}
                 isCollapsed={isCollapsed}
                 onToggleCollapse={toggleCollapse}
-                taskCount={(group.tasks || []).length}
+                taskCount={activeItems(group.tasks).length}
             />
 
             {!isCollapsed && (
                 <TaskDragDropContainer
                     groupId={group.id}
-                    tasks={group.tasks || []}
+                    tasks={activeItems(group.tasks)}
                     isAddingTask={isAddingTask}
                     setIsAddingTask={setIsAddingTask}
                     newTaskTitle={newTaskTitle}

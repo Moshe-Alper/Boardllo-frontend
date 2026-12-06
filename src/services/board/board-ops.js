@@ -6,6 +6,9 @@
 // Ops are idempotent - applying one twice gives the same result - so a late
 // or repeated socket message can't duplicate or reorder anything.
 
+// Same cap as the server (backend/api/board/board.activity.js)
+const MAX_ACTIVITIES = 300
+
 export function applyBoardOp(board, op) {
     if (!board || !op) return board
     const groups = board.groups || []
@@ -108,6 +111,15 @@ export function applyBoardOp(board, op) {
             if ((board.msgs || []).some(m => m.id === op.msg.id)) return board
             return { ...board, msgs: [...(board.msgs || []), op.msg] }
 
+        // New activity log entries (newest first), sent by the server after each logged change
+        case 'activity-add': {
+            const activities = board.activities || []
+            const known = new Set(activities.map(a => a.id))
+            const added = (op.activities || []).filter(a => !known.has(a.id)).reverse()
+            if (!added.length) return board
+            return { ...board, activities: [...added, ...activities].slice(0, MAX_ACTIVITIES) }
+        }
+
         case 'msg-remove':
             return { ...board, msgs: (board.msgs || []).filter(m => m.id !== op.msgId) }
 
@@ -123,6 +135,25 @@ export function findTask(board, taskId) {
         if (task) return { group, task }
     }
     return null
+}
+
+// Lists and cards that are archived stay in the board's arrays but aren't shown on the board
+export function activeItems(items) {
+    return (items || []).filter(item => !item.archivedAt)
+}
+
+// Drag and drop reports where an item was dropped among the *shown* items, but the
+// server (and 'group-move' / 'task-move') count positions in the *full* array,
+// archived items included, with the moved item taken out.
+// items: the full destination array (the groups, or the destination group's tasks).
+// Returns the full-array index that puts the item right where it was dropped.
+export function toFullIndex(items, movedId, shownIndex) {
+    const rest = (items || []).filter(item => item.id !== movedId)
+    const shownRest = activeItems(rest)
+    if (!shownRest.length) return rest.length
+    if (shownIndex < shownRest.length) return rest.indexOf(shownRest[Math.max(shownIndex, 0)])
+    // Dropped after the last shown item: go right after it, before any archived items that follow
+    return rest.indexOf(shownRest[shownRest.length - 1]) + 1
 }
 
 function _mapGroup(board, groupId, fn) {

@@ -1,72 +1,117 @@
 import { useState } from 'react'
+import { patchBoard } from '../../store/actions/board.actions'
+import { showErrorMsg } from '../../services/event-bus.service'
+import { MemberAvatar } from './MemberAvatar'
 
-export function AboutBoard({ admins, description, setDescription }) {
-  const [isEditingDescription, setIsEditingDescription] = useState(false)
-  const [tempDescription, setTempDescription] = useState(description)
+const MAX_DESCRIPTION = 5000
 
-  function handleSave() {
-    setDescription(tempDescription)
-    setIsEditingDescription(false)
+// "About this board" view of the board menu: the owner, the members, and the board description
+export function AboutBoard({ board }) {
+  const [isEditing, setIsEditing] = useState(false)
+  const [draft, setDraft] = useState('')
+  const [isSaving, setIsSaving] = useState(false)
+
+  const description = board.description || ''
+  const ownerId = board.owner?._id
+  const members = (board.members || []).filter((member) => member._id !== ownerId)
+
+  function startEditing() {
+    setDraft(description)
+    setIsEditing(true)
   }
 
-  function handleCancel() {
-    setTempDescription(description)
-    setIsEditingDescription(false)
+  async function handleSave() {
+    const newDescription = draft.trim()
+    if (newDescription === description) return setIsEditing(false)
+    setIsSaving(true)
+    try {
+      await patchBoard(board._id, { description: newDescription })
+      setIsEditing(false)
+    } catch {
+      // The board is reloaded from the server; keep the draft so nothing typed is lost
+      showErrorMsg('Could not save the description')
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  function handleKeyDown(ev) {
+    if (ev.key === 'Escape') {
+      ev.stopPropagation()
+      setIsEditing(false)
+    }
+    if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) handleSave()
   }
 
   return (
     <div className="about-board">
       <section>
-        <h4>Board admins</h4>
-        <div className="admins">
-          {admins.map((admin, idx) => (
-            <img key={idx} className="admin-avatar" src={admin.avatar} alt={admin.name} title={admin.name} />
-          ))}
-        </div>
+        <h4>Board admin</h4>
+        {board.owner ? <MemberRow member={board.owner} /> : <p className="muted-text">No owner</p>}
       </section>
+
+      {members.length > 0 && (
+        <section>
+          <h4>Members ({members.length})</h4>
+          <div className="members-avatars">
+            {members.map((member) => (
+              <MemberAvatar key={member._id} member={member} />
+            ))}
+          </div>
+        </section>
+      )}
 
       <section>
         <h4 className="description-title">
           <span>Description</span>
-          {!isEditingDescription && (
-            <button className="text-btn" onClick={() => setIsEditingDescription(true)}>
+          {!isEditing && (
+            <button className="text-btn" onClick={startEditing}>
               Edit
             </button>
           )}
         </h4>
 
-        {isEditingDescription ? (
+        {isEditing ? (
           <div>
-            {/* Formatting toolbar - not wired up yet */}
-            <div className="description-toolbar">
-              <button className="text-btn">Aa</button>
-              <button className="text-btn">B</button>
-              <button className="text-btn">I</button>
-              <button className="text-btn">...</button>
-            </div>
             <textarea
               className="description-textarea"
-              value={tempDescription}
-              onChange={(ev) => setTempDescription(ev.target.value)}
+              value={draft}
+              onChange={(ev) => setDraft(ev.target.value)}
+              onKeyDown={handleKeyDown}
+              maxLength={MAX_DESCRIPTION}
+              placeholder="Add a description to let your team know what this board is used for."
               autoFocus
             />
             <div className="description-actions">
-              <button className="btn-primary" onClick={handleSave}>Save</button>
-              <button className="text-btn muted" onClick={handleCancel}>Cancel</button>
+              <button className="btn-primary" onClick={handleSave} disabled={isSaving}>
+                {isSaving ? 'Saving...' : 'Save'}
+              </button>
+              <button className="text-btn muted" onClick={() => setIsEditing(false)} disabled={isSaving}>
+                Cancel
+              </button>
             </div>
           </div>
         ) : (
-          <p className={`description ${description ? '' : 'empty'}`}>
-            {description || 'Click the edit button to add a description...'}
+          <p
+            className={`description ${description ? '' : 'empty'}`}
+            onClick={startEditing}
+          >
+            {description || 'Add a description to let your team know what this board is used for.'}
           </p>
         )}
       </section>
+    </div>
+  )
+}
 
-      <section>
-        <h4>Members can...</h4>
-        <p className="permissions">Comment on cards</p>
-        <button className="btn-outlined">Change permissions...</button>
-      </section>
+function MemberRow({ member }) {
+  return (
+    <div className="member-row">
+      <MemberAvatar member={member} size="large" />
+      <div className="member-info">
+        <span className="member-name">{member.fullname}</span>
+        {member.username && <span className="member-username">@{member.username}</span>}
+      </div>
     </div>
   )
 }

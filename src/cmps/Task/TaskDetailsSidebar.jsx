@@ -16,12 +16,17 @@ const PICKERS = [
     { icon: 'customFieldIcon', label: 'Custom Fields', picker: null },
 ]
 
-const ACTION_BUTTONS = [
-    { icon: 'archiveIcon', label: 'Delete', action: 'delete' },
-    { icon: 'shareIcon', label: 'Share', action: 'share' },
-]
+function getActionButtons(isArchived) {
+    return [
+        isArchived
+            ? { icon: 'archiveIcon', label: 'Restore', action: 'restore' }
+            : { icon: 'archiveIcon', label: 'Archive', action: 'archive' },
+        { icon: 'deleteIcon', label: 'Delete', action: 'delete' },
+        { icon: 'shareIcon', label: 'Share', action: 'share' },
+    ]
+}
 
-export function TaskDetailsSidebar({ onOpenPicker, onAction }) {
+export function TaskDetailsSidebar({ isArchived, onOpenPicker, onAction }) {
     return (
         <aside className="task-sidebar">
             <ul className="features">
@@ -40,7 +45,7 @@ export function TaskDetailsSidebar({ onOpenPicker, onAction }) {
                     <h4>Actions</h4>
                 </hgroup>
                 <li>
-                    {ACTION_BUTTONS.map(({ icon, label, action }) => (
+                    {getActionButtons(isArchived).map(({ icon, label, action }) => (
                         <button
                             key={label}
                             onClick={() => onAction(action)}

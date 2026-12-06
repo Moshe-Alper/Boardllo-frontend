@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 
-import { applyBoardOp, findTask } from './board-ops'
+import { applyBoardOp, findTask, activeItems, toFullIndex } from './board-ops'
 
 // A small board: two groups, three tasks, two members
 function makeBoard() {
@@ -211,5 +211,88 @@ describe('findTask', () => {
     it('answers null for an unknown task or a missing board', () => {
         expect(findTask(makeBoard(), 'nope')).toBeNull()
         expect(findTask(null, 't1')).toBeNull()
+    })
+})
+
+describe('activeItems', () => {
+    it('leaves out archived items', () => {
+        const items = [{ id: 'a' }, { id: 'b', archivedAt: 5 }, { id: 'c', archivedAt: null }]
+        expect(activeItems(items).map(i => i.id)).toEqual(['a', 'c'])
+    })
+
+    it('handles a missing array', () => {
+        expect(activeItems(undefined)).toEqual([])
+    })
+})
+
+describe('toFullIndex', () => {
+    // a, [x archived], b, c, [y archived]  -> shown: a, b, c
+    const items = [
+        { id: 'a' },
+        { id: 'x', archivedAt: 1 },
+        { id: 'b' },
+        { id: 'c' },
+        { id: 'y', archivedAt: 1 },
+    ]
+    // Moves the item the way the server does: take it out, insert at the index
+    function move(arr, movedId, shownIndex) {
+        const idx = toFullIndex(arr, movedId, shownIndex)
+        const moved = arr.find(i => i.id === movedId) || { id: movedId }
+        const rest = arr.filter(i => i.id !== movedId)
+        rest.splice(idx, 0, moved)
+        return activeItems(rest).map(i => i.id)
+    }
+
+    it('is the same index when nothing is archived', () => {
+        const plain = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
+        expect(toFullIndex(plain, 'c', 0)).toBe(0)
+        expect(toFullIndex(plain, 'a', 2)).toBe(2)
+    })
+
+    it('moves within the list to the shown position', () => {
+        expect(move(items, 'c', 0)).toEqual(['c', 'a', 'b'])
+        expect(move(items, 'a', 1)).toEqual(['b', 'a', 'c'])
+        expect(move(items, 'a', 2)).toEqual(['b', 'c', 'a'])
+        expect(move(items, 'c', 1)).toEqual(['a', 'c', 'b'])
+    })
+
+    it('puts an item dropped at the end after the last shown item, not after archived ones', () => {
+        expect(toFullIndex(items, 'n', 3)).toBe(4)
+    })
+
+    it('handles an item coming from another list', () => {
+        expect(move(items, 'n', 0)).toEqual(['n', 'a', 'b', 'c'])
+        expect(move(items, 'n', 2)).toEqual(['a', 'b', 'n', 'c'])
+        expect(move(items, 'n', 3)).toEqual(['a', 'b', 'c', 'n'])
+    })
+
+    it('handles a list with only archived items, or none', () => {
+        expect(toFullIndex([{ id: 'x', archivedAt: 1 }], 'n', 0)).toBe(1)
+        expect(toFullIndex([], 'n', 0)).toBe(0)
+    })
+})
+
+describe('activity-add', () => {
+    const entry = (id) => ({ id, type: 'group-add' })
+
+    it('puts new entries first, newest first', () => {
+        const board = { ...makeBoard(), activities: [entry('a1')] }
+        const res = applyBoardOp(board, { type: 'activity-add', activities: [entry('a2'), entry('a3')] })
+        expect(res.activities.map(a => a.id)).toEqual(['a3', 'a2', 'a1'])
+    })
+
+    it('ignores entries it already has (a repeated socket message)', () => {
+        const board = { ...makeBoard(), activities: [entry('a1')] }
+        expect(applyBoardOp(board, { type: 'activity-add', activities: [entry('a1')] })).toBe(board)
+    })
+
+    it('works on a board with no activity yet, and keeps at most 300', () => {
+        const board = { ...makeBoard(), activities: Array.from({ length: 300 }, (_, i) => entry(`old${i}`)) }
+        const res = applyBoardOp(board, { type: 'activity-add', activities: [entry('new')] })
+        expect(res.activities).toHaveLength(300)
+        expect(res.activities[0].id).toBe('new')
+
+        const empty = applyBoardOp(makeBoard(), { type: 'activity-add', activities: [entry('x')] })
+        expect(empty.activities.map(a => a.id)).toEqual(['x'])
     })
 })

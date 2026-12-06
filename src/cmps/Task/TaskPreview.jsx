@@ -14,6 +14,7 @@ export function TaskPreview({ task, boardId, isDragging }) {
     const [anchorEl, setAnchorEl] = useState(null)
     const navigate = useNavigate()
     const boardMembers = useSelector(storeState => storeState.boardModule.board?.members) || []
+    const boardLabels = useSelector(storeState => storeState.boardModule.board?.labels)
 
     if (!task?.id || !task?.title) {
         console.log('TaskPreview: Invalid task data - missing required fields', task)
@@ -22,7 +23,7 @@ export function TaskPreview({ task, boardId, isDragging }) {
 
     const loggedInUserId = userService.getLoggedinUser()?._id
     const isPopoverOpen = Boolean(anchorEl)
-    const labels = boardService.getDefaultLabels()
+    const labels = boardService.getBoardLabels({ labels: boardLabels })
 
     function onOpenTaskDetails(ev) {
         if (ev.target.closest('.edit-icon-container')) return

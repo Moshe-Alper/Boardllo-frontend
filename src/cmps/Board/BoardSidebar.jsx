@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router'
 import { ChevronLeft, ChevronRight, LayoutDashboard, Star } from 'lucide-react'
+import { isTypingTarget } from '../../services/util.service'
 
 // Workspace sidebar on the left of the board. '[' toggles it.
 export function BoardSidebar({ isOpen, toggleDrawer, boards = [] }) {
@@ -8,7 +9,9 @@ export function BoardSidebar({ isOpen, toggleDrawer, boards = [] }) {
 
     useEffect(() => {
         function handleKeyDown(ev) {
-            if (ev.key === '[') toggleDrawer()
+            if (ev.key !== '[' || ev.ctrlKey || ev.metaKey || ev.altKey) return
+            if (isTypingTarget(ev.target)) return
+            toggleDrawer()
         }
         window.addEventListener('keydown', handleKeyDown)
         return () => window.removeEventListener('keydown', handleKeyDown)
@@ -34,7 +37,8 @@ export function BoardSidebar({ isOpen, toggleDrawer, boards = [] }) {
                 </header>
 
                 <ul className="sidebar-boards">
-                    {boards.map(board => (
+                    {/* Closed boards are listed on the boards page only */}
+                    {boards.filter(board => !board.archivedAt).map(board => (
                         <li key={board._id} className={board.isStarred ? 'starred' : ''}>
                             <button className="sidebar-board-btn" onClick={() => navigate(`/board/${board._id}`)}>
                                 <LayoutDashboard size={16} className="board-icon" />

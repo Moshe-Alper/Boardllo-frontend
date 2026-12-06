@@ -9,6 +9,7 @@ export const boardService = {
   query,
   getById,
   add,
+  copy,
   remove,
   patchBoard,
 
@@ -82,6 +83,51 @@ async function add(board) {
     msgs: []
   }
   return storageService.post(STORAGE_KEY, boardToSave)
+}
+
+// Same result as the server's POST /board/:id/copy (backend/api/board/board.copy.js)
+async function copy(boardId, { title, keepCards = true }) {
+  const board = await getById(boardId)
+  const user = userService.getLoggedinUser()
+  const owner = user && { _id: user._id, fullname: user.fullname, imgUrl: user.imgUrl }
+  const now = Date.now()
+  const clone = (value) => JSON.parse(JSON.stringify(value))
+
+  const groups = (board.groups || [])
+    .filter((group) => !group.archivedAt)
+    .map((group) => ({
+      ...clone(group),
+      id: makeId(8),
+      tasks: keepCards
+        ? (group.tasks || [])
+            .filter((task) => !task.archivedAt)
+            .map((task) => ({
+              ...clone(task),
+              id: makeId(8),
+              comments: [],
+              watchers: [],
+              memberIds: (task.memberIds || []).filter((id) => user && String(id) === String(user._id)),
+              byMember: owner,
+              createdAt: now,
+              archivedAt: null,
+            }))
+        : [],
+    }))
+
+  const boardCopy = {
+    title,
+    isStarred: false,
+    archivedAt: null,
+    owner: user,
+    members: [user],
+    groups,
+    msgs: [],
+    copiedFrom: { _id: String(board._id), title: board.title },
+  }
+  if (board.description) boardCopy.description = board.description
+  if (board.style) boardCopy.style = clone(board.style)
+  if (board.labels) boardCopy.labels = clone(board.labels)
+  return storageService.post(STORAGE_KEY, boardCopy)
 }
 
 async function patchBoard(boardId, fields) {

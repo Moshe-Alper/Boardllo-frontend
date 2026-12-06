@@ -13,6 +13,7 @@ export function BoardGroupHeader({
     anchorEl,
     handleMenuClose,
     onAddTask,
+    onArchive,
     isCollapsed,
     onToggleCollapse,
     taskCount
@@ -109,6 +110,7 @@ export function BoardGroupHeader({
                         onClose={handleMenuClose}
                         isOpen={Boolean(anchorEl)}
                         onAddTask={onAddTask}
+                        onArchive={onArchive}
                     />
                 </>
             )}

@@ -101,3 +101,10 @@ export function formatDueDate(date) {
     
     return `${text} at ${timeString}`
 }
+
+// True when a key press is going into a text field, so single-key shortcuts (like '[' and ']') should be ignored
+export function isTypingTarget(el) {
+  if (!el) return false
+  const tag = el.tagName
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || Boolean(el.isContentEditable)
+}
