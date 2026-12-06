@@ -30,3 +30,7 @@ group.js
 # Vite cache files
 vite.config.js.timestamp-*
 __vite__
+# Local env files (never commit)
+.env
+.env.*
+!.env.example
