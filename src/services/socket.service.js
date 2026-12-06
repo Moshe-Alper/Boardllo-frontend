@@ -8,8 +8,6 @@ export const SOCKET_EVENT_BOARD_MEMBERSHIP = 'board-membership'
 const SOCKET_EMIT_BOARD_JOIN = 'board-join'
 const SOCKET_EMIT_BOARD_LEAVE = 'board-leave'
 
-const SOCKET_EMIT_LOGOUT = 'unset-user-socket'
-
 const baseUrl = import.meta.env.PROD ? '' : '//localhost:3030'
 
 export const socketService = createSocketService()
@@ -57,8 +55,6 @@ function createSocketService() {
             _reconnect()
         },
         logout() {
-            if (!socket) return
-            socket.emit(SOCKET_EMIT_LOGOUT)
             _reconnect()
         },
         terminate() {
