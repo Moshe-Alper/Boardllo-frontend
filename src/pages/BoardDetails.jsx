@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 import { useSelector, useDispatch } from 'react-redux'
 import { boardService } from '../services/board'
@@ -15,7 +15,9 @@ import { BoardHeader } from '../cmps/Board/BoardHeader'
 import { BoardSidebar } from '../cmps/Board/BoardSidebar'
 import { GroupDragDropContainer } from '../cmps/DragDropSystem'
 import { BoardMenu } from '../cmps/Board/BoardMenu'
+import { ClosedBoardBanner } from '../cmps/Board/ClosedBoardBanner'
 import { DragDropContext } from 'react-beautiful-dnd'
+import { activeItems, toFullIndex } from '../services/board/board-ops'
 import { Loader } from '../cmps/Loader'
 
 export function BoardDetails() {
@@ -36,9 +38,8 @@ export function BoardDetails() {
     setIsSidebarOpen(newSidebarState)
     localStorage.setItem('isSidebarOpen', JSON.stringify(newSidebarState))
   }
-  const toggleBoardMenu = () => {
-    setIsMenuOpen(!isMenuOpen)
-  }
+  // Stable, so BoardMenu's ']' key listener isn't re-added on every render
+  const toggleBoardMenu = useCallback(() => setIsMenuOpen((isOpen) => !isOpen), [])
 
   useEffect(() => {
     // Always clear board when boardId changes to prevent stale data rendering
@@ -97,16 +98,21 @@ export function BoardDetails() {
       switch (type) {
         case 'group':
           if (isSamePlace) return
-          await moveGroup(board._id, draggableId, destination.index)
+          // Archived lists are hidden, so turn the shown position into a position among all lists
+          await moveGroup(board._id, draggableId, toFullIndex(board.groups, draggableId, destination.index))
           showSuccessMsg('Group order updated')
           break
 
-        case 'task':
+        case 'task': {
           if (isSamePlace) return
-          // droppableId of a task list is its group id
-          await moveTask(board._id, draggableId, destination.droppableId, destination.index)
+          // droppableId of a task list is its group id.
+          // Archived cards are hidden, so turn the shown position into a position among all its cards
+          const toGroup = board.groups.find(group => group.id === destination.droppableId)
+          const toIndex = toFullIndex(toGroup?.tasks, draggableId, destination.index)
+          await moveTask(board._id, draggableId, destination.droppableId, toIndex)
           showSuccessMsg('Task moved successfully')
           break
+        }
 
         case 'member':
           if (destination.droppableId.startsWith('task-')) {
@@ -132,14 +138,21 @@ export function BoardDetails() {
           toggleDrawer={toggleSidebar}
           boards={boards}
         />
-        <section className='board-details'>
+        {/* board.style.background is set from the board menu; without it the stylesheet's default shows */}
+        <section
+          className={`board-details ${board.archivedAt ? 'is-closed' : ''}`}
+          style={board.style?.background ? { background: board.style.background } : undefined}
+        >
+          {board.archivedAt && <ClosedBoardBanner board={board} />}
           <BoardHeader
             board={board}
             isSidebarOpen={isSidebarOpen}
+            isMenuOpen={isMenuOpen}
+            toggleMenu={toggleBoardMenu}
           />
           <main className='group-container'>
             <GroupDragDropContainer
-              items={board.groups}
+              items={activeItems(board.groups)}
               onDragEnd={handleDragEnd}
             >
               {(group, index, isDragging) => (

@@ -121,6 +121,73 @@
       margin-block-end: $spacing-md;
     }
 
+    // Boards closed from the board menu
+    .closed-boards {
+      ul {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-width: 640px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      li {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 12px;
+        border: 1px solid #dcdfe4;
+        border-radius: 6px;
+        background-color: #f7f8f9;
+      }
+
+      .closed-board-title {
+        flex-grow: 1;
+        min-width: 0;
+        overflow: hidden;
+        color: $text-primary;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .closed-board-actions {
+        display: flex;
+        gap: 8px;
+
+        button {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          padding: 4px 10px;
+          border-radius: 4px;
+          background-color: #e9ebee;
+          color: $text-primary;
+          font-size: 14px;
+
+          &:hover {
+            background-color: #dcdfe4;
+          }
+
+          &.danger {
+            background-color: #c9372c;
+            color: #fff;
+
+            &:hover {
+              background-color: #ae2e24;
+            }
+          }
+        }
+      }
+
+      .closed-board-note {
+        color: #626f86;
+        font-size: 13px;
+      }
+    }
+
     .board-grid {
       display: grid;
       gap: 16px;

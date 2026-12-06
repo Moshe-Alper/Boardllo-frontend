@@ -1,4 +1,4 @@
-// BoardMenu.jsx / AboutBoard.jsx - board menu panel on the right of the board
+// BoardMenu.jsx and its views (AboutBoard, menu/*) - board menu panel on the right of the board
 
 .board-menu {
   position: fixed;
@@ -125,7 +125,92 @@
   }
 }
 
-.about-board {
+// MemberAvatar.jsx - used in the menu views and on cards
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+
+  &.large {
+    width: 40px;
+    height: 40px;
+  }
+
+  &.initial {
+    background-color: #dfe1e6;
+    color: #172b4d;
+    font-size: 14px;
+    font-weight: bold;
+  }
+}
+
+// ActivityItem.jsx - one activity entry, in the menu's Activity view and on cards
+.activity-entry {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+
+  .activity-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .activity-sentence {
+    margin: 0;
+    color: #172b4d;
+    font-size: 14px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .activity-task-link {
+    display: inline;
+    margin: 0;
+    padding: 0;
+    background: none;
+    color: #0c66e4;
+    font: inherit;
+    font-weight: 600;
+    text-align: start;
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .activity-comment {
+    margin: 4px 0 2px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background-color: #fff;
+    box-shadow: 0 1px 1px rgba(9, 30, 66, 0.2);
+    color: #172b4d;
+    font-size: 14px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  time {
+    color: #626f86;
+    font-size: 12px;
+  }
+}
+
+// Shared by every view of the menu
+.about-board,
+.change-background,
+.board-labels,
+.archived-items,
+.copy-board,
+.board-activity {
   padding: 16px;
 
   section {
@@ -142,17 +227,39 @@
     font-weight: bold;
   }
 
-  .admins {
-    display: flex;
-    gap: 8px;
+  .muted-text {
+    margin: 0;
+    color: #999;
+    font-size: 14px;
   }
 
-  .admin-avatar {
-    width: 40px;
-    height: 40px;
-    border: 1px solid #ddd;
-    border-radius: 50%;
-    object-fit: cover;
+
+  .member-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .member-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .member-name {
+    font-size: 14px;
+    font-weight: bold;
+  }
+
+  .member-username {
+    color: #5e6c84;
+    font-size: 12px;
+  }
+
+  .members-avatars {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
   }
 
   .description-title {
@@ -180,23 +287,14 @@
     }
   }
 
-  .description-toolbar {
-    display: flex;
-    align-items: center;
-    padding: 8px;
-    border: 1px solid #ddd;
-    border-bottom: none;
-    border-radius: 4px 4px 0 0;
-    background-color: #f4f5f7;
-  }
-
   .description-textarea {
     display: block;
     width: 100%;
-    height: 100px;
+    min-height: 100px;
     padding: 8px;
     border: 1px solid #ddd;
-    border-radius: 0 0 4px 4px;
+    border-radius: 4px;
+    resize: vertical;
     font: inherit;
     font-size: 14px;
   }
@@ -213,25 +311,18 @@
     background-color: #007bff;
     color: #fff;
     font-size: 14px;
-  }
 
-  .btn-outlined {
-    width: 100%;
-    padding: 5px 15px;
-    border: 1px solid rgba(25, 118, 210, 0.5);
-    border-radius: 4px;
-    background: transparent;
-    color: #1976d2;
-    font-size: 14px;
-
-    &:hover {
-      border-color: #1976d2;
-      background-color: rgba(25, 118, 210, 0.04);
+    &:disabled {
+      opacity: 0.6;
+      cursor: default;
     }
   }
 
   .description {
     min-height: 60px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    cursor: pointer;
     margin: 0;
     padding: 8px;
     border: 1px solid #ddd;
@@ -244,10 +335,362 @@
       color: #999;
     }
   }
+}
 
-  .permissions {
-    margin: 0 0 16px;
-    color: #555;
+// Buttons shared by the menu views
+.about-board,
+.change-background,
+.board-labels,
+.archived-items,
+.copy-board,
+.board-activity {
+  button:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  .btn-outlined {
+    width: 100%;
+    padding: 6px 16px;
+    border: 1px solid rgba(25, 118, 210, 0.5);
+    border-radius: 4px;
+    background: transparent;
+    color: #1976d2;
     font-size: 14px;
+
+    &:hover {
+      border-color: #1976d2;
+      background-color: rgba(25, 118, 210, 0.04);
+    }
+  }
+
+  .btn-danger {
+    margin-left: auto;
+    padding: 6px 16px;
+    border-radius: 4px;
+    background-color: #c9372c;
+    color: #fff;
+    font-size: 14px;
+
+    &:hover {
+      background-color: #ae2e24;
+    }
+  }
+}
+
+// --- Change background ----------------------------------------------------
+
+.change-background {
+  .background-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .background-option {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    border-radius: 6px;
+    color: #fff;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+    transition: filter 0.15s;
+
+    &:hover {
+      filter: brightness(0.9);
+    }
+
+    &.selected {
+      outline: 2px solid #0c66e4;
+      outline-offset: 2px;
+    }
+  }
+}
+
+// --- Labels ---------------------------------------------------------------
+
+.board-labels {
+  .label-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0 0 16px;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 4px;
+    }
+  }
+
+  .label-chip {
+    flex-grow: 1;
+    min-height: 32px;
+    padding: 6px 12px;
+    border-radius: 4px;
+    color: #172b4d;
+    font-size: 14px;
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &.large {
+      display: block;
+      min-width: 60%;
+      text-align: center;
+    }
+  }
+
+  .label-preview-wrap {
+    display: flex;
+    justify-content: center;
+    margin: 0 -16px 16px;
+    padding: 24px 16px;
+    background-color: #f7f8f9;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+
+    > span {
+      color: #44546f;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    input {
+      padding: 8px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font: inherit;
+      font-size: 14px;
+    }
+  }
+
+  .label-colors {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .label-color-option {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 32px;
+    border-radius: 4px;
+    color: #fff;
+
+    &:hover {
+      filter: brightness(0.9);
+    }
+
+    &.selected {
+      outline: 2px solid #0c66e4;
+      outline-offset: 1px;
+    }
+  }
+
+  .label-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+// --- Archived items -------------------------------------------------------
+
+.archived-items {
+  .archived-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+
+    button {
+      flex: 1;
+      padding: 8px;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      background: transparent;
+      color: #44546f;
+      font-size: 14px;
+      font-weight: 500;
+
+      &.active {
+        border-bottom-color: #0c66e4;
+        color: #0c66e4;
+      }
+    }
+  }
+
+  .archived-search {
+    width: 100%;
+    margin-bottom: 12px;
+    padding: 8px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font: inherit;
+    font-size: 14px;
+  }
+
+  .archived-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background-color: #f7f8f9;
+      box-shadow: 0 1px 1px rgba(9, 30, 66, 0.15);
+    }
+  }
+
+  .archived-title {
+    overflow-wrap: anywhere;
+    color: #172b4d;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: start;
+
+    &.link {
+      padding: 0;
+      background: transparent;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
+
+  .archived-meta {
+    color: #626f86;
+    font-size: 12px;
+  }
+
+  .archived-actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-top: 4px;
+    color: #626f86;
+
+    .text-btn {
+      padding: 2px 6px;
+      font-size: 13px;
+
+      &.danger {
+        color: #c9372c;
+      }
+    }
+  }
+}
+
+// --- Copy board -----------------------------------------------------------
+
+.copy-board {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    > span {
+      color: #44546f;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    input {
+      padding: 8px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font: inherit;
+      font-size: 14px;
+    }
+  }
+
+  .checkbox-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .muted-text {
+    color: #626f86;
+    line-height: 1.4;
+  }
+
+  .btn-primary {
+    align-self: flex-start;
+  }
+}
+
+// --- Activity -------------------------------------------------------------
+
+.board-activity {
+  .activity-filters {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+
+    button {
+      flex: 1;
+      padding: 8px;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      background: transparent;
+      color: #44546f;
+      font-size: 14px;
+      font-weight: 500;
+
+      &.active {
+        border-bottom-color: #0c66e4;
+        color: #0c66e4;
+      }
+    }
+  }
+
+  .activity-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin: 0 0 16px;
+    padding: 0;
+    list-style: none;
   }
 }

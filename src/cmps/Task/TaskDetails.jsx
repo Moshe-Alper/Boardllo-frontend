@@ -17,7 +17,6 @@ import { TaskActivity } from './TaskActivity'
 import { TaskDetailsSidebar } from './TaskDetailsSidebar'
 import { svgService } from '../../services/svg.service'
 
-const DEFAULT_LABELS = boardService.getDefaultLabels()
 
 function findTaskAndGroup(groups, taskId) {
     for (const group of groups) {
@@ -109,7 +108,18 @@ export function TaskDetails() {
         return saveChanges({ checklists }, 'Failed to update checklist')
     }
 
+    // Archived cards are hidden from the board; board menu > Archived items lists them
+    async function handleArchiveTask(isArchived) {
+        const isSaved = await saveChanges(
+            { archivedAt: isArchived ? _now() : null },
+            `Failed to ${isArchived ? 'archive' : 'restore'} card`,
+            isArchived ? 'Card archived' : 'Card restored'
+        )
+        if (isSaved && isArchived) closeTask()
+    }
+
     async function handleDeleteTask() {
+        if (!confirm(`Delete "${task.title}"? This cannot be undone. To hide it without deleting, archive it instead.`)) return
         try {
             await removeTask(board._id, currGroup.id, task.id)
             await loadBoard(board._id)
@@ -130,7 +140,9 @@ export function TaskDetails() {
     }
 
     function handleAction(action) {
-        if (action === 'delete') handleDeleteTask()
+        if (action === 'archive') handleArchiveTask(true)
+        else if (action === 'restore') handleArchiveTask(false)
+        else if (action === 'delete') handleDeleteTask()
         else if (action === 'share') handleShareTask()
     }
 
@@ -170,6 +182,17 @@ export function TaskDetails() {
             <article className={`task-details ${coverColor ? 'has-cover' : ''}`}>
                 {coverColor && <div className="cover" style={{ backgroundColor: coverColor }} />}
 
+                {(task.archivedAt || currGroup.archivedAt) && (
+                    <div className="archived-banner" role="status">
+                        <img src={svgService.archiveIcon} alt="" />
+                        <span>
+                            {task.archivedAt
+                                ? 'This card is archived.'
+                                : `This card is in the archived list "${currGroup.title}".`}
+                        </span>
+                    </div>
+                )}
+
                 <TaskDetailsHeader
                     title={task.title}
                     groupTitle={currGroup.title}
@@ -183,7 +206,7 @@ export function TaskDetails() {
                         <TaskDetailsMetadata
                             task={task}
                             boardMembers={board?.members || []}
-                            labels={DEFAULT_LABELS}
+                            labels={boardService.getBoardLabels(board)}
                             isWatching={isWatching}
                             onOpenPicker={handleOpenPicker}
                             onToggleWatch={handleToggleWatch}
@@ -215,9 +238,14 @@ export function TaskDetails() {
                         />
                     </section>
 
-                    <TaskDetailsSidebar onOpenPicker={handleOpenPicker} onAction={handleAction} />
+                    <TaskDetailsSidebar isArchived={Boolean(task.archivedAt)} onOpenPicker={handleOpenPicker} onAction={handleAction} />
                 </main>
             </article>
         </div>
     )
+}
+
+// Only called from event handlers (never while rendering)
+function _now() {
+    return Date.now()
 }

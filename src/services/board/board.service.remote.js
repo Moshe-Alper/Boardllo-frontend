@@ -8,6 +8,7 @@ export const boardService = {
     query,
     getById,
     add,
+    copy,
     remove,
     patchBoard,
 
@@ -41,11 +42,16 @@ function add(board) {
     return httpService.post(BASE_URL, board)
 }
 
+// A new board of the user's own, made from this one. Returns the new board.
+function copy(boardId, { title, keepCards }) {
+    return httpService.post(`${BASE_URL}${boardId}/copy`, { title, keepCards })
+}
+
 function remove(boardId) {
     return httpService.delete(`${BASE_URL}${boardId}`)
 }
 
-// fields: any of title, isStarred, archivedAt, style, labels
+// fields: any of title, description, isStarred, archivedAt, style, labels
 function patchBoard(boardId, fields) {
     return httpService.patch(`${BASE_URL}${boardId}`, fields)
 }

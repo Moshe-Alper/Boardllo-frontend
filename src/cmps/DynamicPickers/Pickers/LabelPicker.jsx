@@ -1,11 +1,13 @@
 import { useState } from 'react'
+import { useSelector } from 'react-redux'
 import { svgService } from '../../../services/svg.service'
 import { boardService } from '../../../services/board'
 
 
 export function LabelPicker({ initialTask, onLabelUpdate }) {
     const [searchTerm, setSearchTerm] = useState('')
-    const [labels] = useState([...boardService.getDefaultLabels()])
+    const board = useSelector((storeState) => storeState.boardModule.board)
+    const labels = boardService.getBoardLabels(board)
     const [selectedLabels, setSelectedLabels] = useState(initialTask.labelIds || [])
 
     // Pick up labels changed elsewhere
@@ -25,7 +27,7 @@ export function LabelPicker({ initialTask, onLabelUpdate }) {
 
     function getFilteredLabels() {
         return labels.filter(label =>
-            label.title.toLowerCase().includes(searchTerm.toLowerCase())
+            (label.title || '').toLowerCase().includes(searchTerm.toLowerCase())
         )
     }
 

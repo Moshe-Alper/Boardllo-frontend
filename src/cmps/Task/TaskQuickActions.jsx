@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { store } from '../../store/store'
 import { updateTask } from '../../store/actions/board.actions'
 import { findTask } from '../../services/board/board-ops'
-import { showErrorMsg } from '../../services/event-bus.service'
+import { showErrorMsg, showSuccessMsg } from '../../services/event-bus.service'
 import { CoverPicker } from '../DynamicPickers/Pickers/CoverPicker'
 
 export function TaskQuickActions({ task, boardId, onClose }) {
@@ -19,6 +19,19 @@ export function TaskQuickActions({ task, boardId, onClose }) {
             })
         } catch {
             showErrorMsg('Failed to update cover')
+        }
+    }
+
+    // The card stays on the board; board menu > Archived items brings it back
+    async function onArchive() {
+        const found = findTask(store.getState().boardModule.board, task.id)
+        if (!found) return showErrorMsg('Card not found')
+        if (onClose) onClose()
+        try {
+            await updateTask(boardId, found.group.id, { ...found.task, archivedAt: Date.now() })
+            showSuccessMsg('Card archived')
+        } catch {
+            showErrorMsg('Could not archive the card')
         }
     }
 
@@ -57,7 +70,7 @@ export function TaskQuickActions({ task, boardId, onClose }) {
                 </button>
             </div>
             <div className="actions-list danger">
-                <button className="quick-action-btn">
+                <button className="quick-action-btn" onClick={onArchive}>
                     <span>Archive</span>
                 </button>
                 <button className="save" onClick={onClose} style={{ color: 'blue' }}>Save</button>

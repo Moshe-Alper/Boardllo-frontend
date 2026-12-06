@@ -2,16 +2,15 @@ import { useState, useRef, useEffect } from 'react'
 import { svgService } from '../../services/svg.service'
 import { patchBoard } from '../../store/actions/board.actions'
 import { showErrorMsg } from '../../services/event-bus.service'
-import { BoardMenu } from './BoardMenu'
 import { Droppable } from "react-beautiful-dnd"
 import { MemberDraggable } from '../DragDropSystem'
 import { Loader } from '../Loader'
 import { BoardSharePicker } from './BoardSharePicker'
 
-export function BoardHeader({ board, isSidebarOpen }) {
+// The board menu itself is rendered by BoardDetails, which owns its open state
+export function BoardHeader({ board, isSidebarOpen, isMenuOpen, toggleMenu }) {
   const [isEditingTitle, setIsEditingTitle] = useState(false)
   const [title, setTitle] = useState(board?.title || '')
-  const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isShareOpen, setIsShareOpen] = useState(false)
   // The Share button element, for positioning the share picker
   const [shareBtnEl, setShareBtnEl] = useState(null)
@@ -100,15 +99,9 @@ export function BoardHeader({ board, isSidebarOpen }) {
         />
       )}
 
-      <button className='header-btn' onClick={() => setIsMenuOpen(!isMenuOpen)}>
+      <button className='header-btn' onClick={toggleMenu} aria-expanded={isMenuOpen}>
         <img src={svgService.threeDotsIcon} alt='Menu' />
       </button>
-
-      <BoardMenu
-        isOpen={isMenuOpen}
-        toggleMenu={() => setIsMenuOpen(!isMenuOpen)}
-        board={board}
-      />
     </section>
   )
 }

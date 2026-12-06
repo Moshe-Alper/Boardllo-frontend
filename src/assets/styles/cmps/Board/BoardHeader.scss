@@ -5,7 +5,8 @@
   align-items: center;
   justify-content: center;
   gap: $spacing-md;
-  background-color: $blue-header;
+  // Darkens whatever board background is behind it
+  background-color: rgba(0, 0, 0, 0.16);
   height: $board-header-height;
   position: relative;
   transition: margin 0.3s ease;

@@ -48,7 +48,14 @@ export async function addBoard(board) {
   }
 }
 
-// fields: any of title, isStarred, archivedAt, style, labels
+// A new board made from this one (lists, and cards if keepCards), owned by the current user
+export async function copyBoard(boardId, { title, keepCards }) {
+  const savedBoard = await boardService.copy(boardId, { title, keepCards })
+  store.dispatch({ type: ADD_BOARD, board: savedBoard })
+  return savedBoard
+}
+
+// fields: any of title, description, isStarred, archivedAt, style, labels
 export function patchBoard(boardId, fields) {
   return _optimistic(boardId, { type: 'board-patch', fields }, () =>
     boardService.patchBoard(boardId, fields)
